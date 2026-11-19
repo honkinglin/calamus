@@ -46,6 +46,7 @@ export class Calamus {
   private pointCount = 0;
   private playback: { elapsed: number; previous: number | null; paused: boolean; speed: number; timeline: ReturnType<typeof createReplayTimeline>; renderer: ReplayRenderer } | null = null;
   private playbackFrame = 0;
+  private playRequest = 0;
   private past: Stroke[][] = [];
   private future: Stroke[][] = [];
   private committedCanvas: HTMLCanvasElement;
@@ -112,9 +113,11 @@ export class Calamus {
     if (!Number.isFinite(speed) || speed < 0.25 || speed > 4) {
       throw new RangeError('Replay speed must be between 0.25 and 4.');
     }
+    const request = ++this.playRequest;
     this.cancel();
     this.stopReplay();
-    if (!this.strokes.length) return;
+    // An idle callback may dispose this instance or start a newer request.
+    if (this.destroyed || request !== this.playRequest || !this.strokes.length) return;
     this.playback = { elapsed: 0, previous: null, paused: false, speed, timeline: createReplayTimeline(this.strokes), renderer: new ReplayRenderer() };
     this.playbackFrame = requestAnimationFrame(this.tickReplay);
     this.options.onReplayChange?.('playing');

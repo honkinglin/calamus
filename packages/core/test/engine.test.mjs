@@ -438,6 +438,37 @@ test('committed geometry is cached, DPR invalidates it and destroy removes obser
     throwingEngine.destroy();
     assert.equal(idleCalls, 1, 'reentrant and repeated destroy must not notify again');
 
+    for (const action of ['destroy', 'restart', 'restart-and-stop']) {
+      const states = [];
+      let nested = false;
+      const reentrant = new Calamus(new Surface(), {onReplayChange: state => {
+        states.push(state);
+        if (state !== 'idle' || nested) return;
+        nested = true;
+        if (action === 'destroy') reentrant.destroy();
+        else {
+          reentrant.play({speed:0.5});
+          if (action === 'restart-and-stop') reentrant.stopReplay();
+        }
+      }});
+      reentrant.setStrokes([{brush:{color:'#000',size:5},points:[{x:0,y:0,time:0,pressure:null}]}]);
+      const before = new Set(frames.keys());
+      reentrant.play();
+      reentrant.play({speed:4});
+      const added = [...frames.keys()].filter(id => !before.has(id));
+      if (action === 'restart') {
+        assert.deepEqual(states,['playing','idle','playing']);
+        assert.equal(added.length,1,'only the callback playback may remain scheduled');
+        assert.equal(reentrant.playback.speed,0.5,'outer request must not replace callback speed');
+      } else {
+        assert.equal(reentrant.playback,null);
+        assert.equal(added.length,0,'callback stop/destroy must not be followed by another frame');
+        assert.deepEqual(states,action === 'destroy' ? ['playing','idle'] : ['playing','idle','playing','idle']);
+      }
+      reentrant.destroy();
+    }
+
+
   } finally {
     for (const [name, descriptor] of saved) {
       if (descriptor) Object.defineProperty(globalThis, name, descriptor);
