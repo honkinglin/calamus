@@ -22,6 +22,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### SDK
 
+- Document edits prevent idle callbacks from restarting an obsolete replay and yield to disposal or a newer edit performed by the callback.
+
 - Restarting playback respects disposal or a newer play request made inside the idle callback, avoiding stale frame scheduling and overwritten playback settings.
 
 - Playback reuses completed-stroke geometry within a session-wide 100,000-vertex budget; partial and oversized strokes retain the existing renderer.

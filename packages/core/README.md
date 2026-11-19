@@ -86,6 +86,8 @@ export function mountReplay(canvas: HTMLCanvasElement, json: string, status: HTM
 
 Wire these controls to your UI, and call `dispose()` on unmount. Playback speed must be finite and between 0.25 and 4. Pausing preserves progress; resuming continues it; stopping restores the complete document. Playback does not change saved strokes or undo history. Calling `play()` again starts from the beginning. An empty document does not start playback. The state callback reports `playing`, `paused`, and `idle`; it is not a per-frame progress callback.
 
+Document edits stop active replay before changing content. A `play()` call made synchronously inside that edit-triggered `idle` callback is ignored, so an old document cannot restart while being replaced. Start replay after the editing method returns (or from the resulting `onChange` callback). If the idle callback disposes the engine or performs a newer document edit, the outer edit does not overwrite it. Ordinary playback restart callbacks still allow a newer `play()` request to take precedence.
+
 `loadJSON` requires the document dimensions to match the engine. Its default behavior is undoable replacement; use `{ resetHistory: true }` when opening a different saved work. Invalid documents throw before replacing current content. Wrap imports in application-level error handling so users can retry. `destroy()` cancels scheduled work and removes listeners; it is safe to call again, but create a new engine before drawing after disposal.
 
 ## Pure functions

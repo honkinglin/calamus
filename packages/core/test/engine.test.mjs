@@ -469,6 +469,40 @@ test('committed geometry is cached, DPR invalidates it and destroy removes obser
     }
 
 
+    for (const operation of ['set','load','clear','undo','redo']) {
+      const states=[];
+      const editing=new Calamus(new Surface(),{onReplayChange:state=>{
+        states.push(state);
+        if(state==='idle') editing.play();
+      }});
+      const make=x=>[{brush:{color:'#000',size:5},points:[{x,y:0,time:0,pressure:null}]}];
+      editing.setStrokes(make(1));editing.setStrokes(make(2));
+      if(operation==='redo')editing.undo();
+      editing.play();
+      if(operation==='set')editing.setStrokes(make(3));
+      if(operation==='load')editing.loadJSON(JSON.stringify({schemaVersion:1,width:1000,height:700,strokes:make(3)}),{resetHistory:true});
+      if(operation==='clear')editing.clear();
+      if(operation==='undo')editing.undo();
+      if(operation==='redo')editing.redo();
+      assert.deepEqual(states,['playing','idle']);
+      assert.equal(editing.playback,null,'edit callback must not leave a stale timeline');
+      assert.equal(editing.getStrokes()[0]?.points[0].x,operation==='clear'?undefined:operation==='undo'?1:operation==='redo'?2:3);
+      editing.destroy();
+    }
+    for(const action of ['destroy','replace']) {
+      let notified=false;
+      const editing=new Calamus(new Surface(),{onReplayChange:state=>{
+        if(state!=='idle'||notified)return;
+        notified=true;
+        if(action==='destroy')editing.destroy();
+        else editing.setStrokes([{brush:{color:'#000',size:5},points:[{x:99,y:0,time:0,pressure:null}]}]);
+      }});
+      editing.setStrokes([{brush:{color:'#000',size:5},points:[{x:1,y:0,time:0,pressure:null}]}]);
+      editing.play();editing.clear();
+      assert.equal(editing.getStrokes()[0].points[0].x,action==='destroy'?1:99,'outer clear must not overwrite callback disposal or replacement');
+      editing.destroy();
+    }
+
   } finally {
     for (const [name, descriptor] of saved) {
       if (descriptor) Object.defineProperty(globalThis, name, descriptor);

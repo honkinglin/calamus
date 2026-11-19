@@ -47,6 +47,8 @@ export class Calamus {
   private playback: { elapsed: number; previous: number | null; paused: boolean; speed: number; timeline: ReturnType<typeof createReplayTimeline>; renderer: ReplayRenderer } | null = null;
   private playbackFrame = 0;
   private playRequest = 0;
+  private editVersion = 0;
+  private stoppingForEdit = 0;
   private past: Stroke[][] = [];
   private future: Stroke[][] = [];
   private committedCanvas: HTMLCanvasElement;
@@ -113,6 +115,7 @@ export class Calamus {
     if (!Number.isFinite(speed) || speed < 0.25 || speed > 4) {
       throw new RangeError('Replay speed must be between 0.25 and 4.');
     }
+    if (this.stoppingForEdit) return;
     const request = ++this.playRequest;
     this.cancel();
     this.stopReplay();
@@ -212,8 +215,7 @@ export class Calamus {
       throw new RangeError('Document dimensions must match this canvas.');
     }
     if (options.resetHistory) {
-      this.stopReplay();
-      this.cancel();
+      if (!this.prepareEdit()) return;
       this.strokes = document.strokes;
       this.past = [];
       this.future = [];
@@ -230,15 +232,13 @@ export class Calamus {
     const replacement = validateDocument({
       schemaVersion: 1, width: this.width, height: this.height, strokes,
     }).strokes;
-    this.stopReplay();
-    this.cancel();
+    if (!this.prepareEdit()) return;
     this.commit(replacement);
   }
 
   clear(): void {
     this.assertAlive();
-    this.stopReplay();
-    this.cancel();
+    if (!this.prepareEdit()) return;
     if (this.strokes.length) this.commit([]);
   }
 
@@ -254,6 +254,17 @@ export class Calamus {
     if (this.destroyed) throw new Error('Calamus has been destroyed.');
   }
 
+  /** Idle callbacks must not restart an obsolete document during replacement. */
+  private prepareEdit(): boolean {
+    const version = ++this.editVersion;
+    this.stoppingForEdit++;
+    try { this.stopReplay(); }
+    finally { this.stoppingForEdit--; }
+    if (this.destroyed || version !== this.editVersion) return false;
+    this.cancel();
+    return true;
+  }
+
   private commit(strokes: Stroke[]): void {
     this.past.push(this.strokes);
     this.future = [];
@@ -263,8 +274,7 @@ export class Calamus {
 
   private restore(source: Stroke[][], destination: Stroke[][]): void {
     this.assertAlive();
-    this.stopReplay();
-    this.cancel();
+    if (!this.prepareEdit()) return;
     const strokes = source.pop();
     if (!strokes) return;
     destination.push(this.strokes);
