@@ -90,6 +90,12 @@ Document edits stop active replay before changing content. A `play()` call made 
 
 `loadJSON` requires the document dimensions to match the engine. Its default behavior is undoable replacement; use `{ resetHistory: true }` when opening a different saved work. Invalid documents throw before replacing current content. Wrap imports in application-level error handling so users can retry. `destroy()` cancels scheduled work and removes listeners; it is safe to call again, but create a new engine before drawing after disposal.
 
+### Callback errors
+
+Keep host callbacks short and handle application failures inside them. The SDK does not swallow callback exceptions. For synchronous API calls, the exception propagates to the caller; callbacks invoked by pointer or animation events surface through the browser's event/error handling.
+
+An `idle` callback thrown while an edit is stopping playback aborts the outer edit before its document/history mutation. Playback has stopped and the editing guard is released, so after handling the failure the application can retry. An `onChange` exception occurs after the document/history update; that change remains committed and can be undone. These guarantees do not roll back changes that your own callback already performed. Check the resulting state before retrying instead of assuming every thrown operation had no effect.
+
 ## Pure functions
 
 ```ts

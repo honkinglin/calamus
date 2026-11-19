@@ -503,6 +503,51 @@ test('committed geometry is cached, DPR invalidates it and destroy removes obser
       editing.destroy();
     }
 
+    for (const operation of ['set','load','clear','undo','redo']) {
+      const callbackError=new Error('idle callback failed');
+      let shouldThrow=false;
+      const recovering=new Calamus(new Surface(),{onReplayChange:state=>{
+        if(state==='idle'&&shouldThrow)throw callbackError;
+      }});
+      const make=x=>[{brush:{color:'#000',size:5},points:[{x,y:0,time:0,pressure:null}]}];
+      recovering.setStrokes(make(1));recovering.setStrokes(make(2));
+      if(operation==='redo')recovering.undo();
+      const before=recovering.exportJSON();
+      const history=recovering.state;
+      recovering.play();shouldThrow=true;
+      const edit=()=>{
+        if(operation==='set')recovering.setStrokes(make(3));
+        if(operation==='load')recovering.loadJSON(JSON.stringify({schemaVersion:1,width:1000,height:700,strokes:make(3)}),{resetHistory:true});
+        if(operation==='clear')recovering.clear();
+        if(operation==='undo')recovering.undo();
+        if(operation==='redo')recovering.redo();
+      };
+      assert.throws(edit,error=>error===callbackError);
+      assert.equal(recovering.exportJSON(),before,'idle failure precedes document mutation');
+      assert.deepEqual(recovering.state,history);
+      assert.equal(recovering.playback,null);
+      assert.equal(frames.has(recovering.playbackFrame),false);
+      shouldThrow=false;
+      recovering.play();
+      assert.ok(recovering.playback,'failed idle callback must release editing guard');
+      recovering.stopReplay();edit();
+      assert.notEqual(recovering.exportJSON(),before,'retry must apply the edit');
+      recovering.destroy();
+    }
+    {
+      const callbackError=new Error('change callback failed');
+      let shouldThrow=false;
+      const notifying=new Calamus(new Surface(),{onChange:()=>{if(shouldThrow)throw callbackError;}});
+      notifying.setStrokes([{brush:{color:'#000',size:5},points:[{x:1,y:0,time:0,pressure:null}]}]);
+      const before=notifying.exportJSON();
+      shouldThrow=true;
+      assert.throws(()=>notifying.clear(),error=>error===callbackError);
+      assert.equal(notifying.state.strokes,0,'onChange failure happens after mutation');
+      shouldThrow=false;notifying.undo();
+      assert.equal(notifying.exportJSON(),before,'committed change remains undoable');
+      notifying.play();assert.ok(notifying.playback);notifying.destroy();
+    }
+
   } finally {
     for (const [name, descriptor] of saved) {
       if (descriptor) Object.defineProperty(globalThis, name, descriptor);
