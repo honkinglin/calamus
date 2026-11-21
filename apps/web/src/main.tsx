@@ -122,6 +122,7 @@ function App() {
       dialog.querySelector<HTMLButtonElement>('button')?.focus();
     }
   }, [ready, libraryOpen, labOpen, mobile, settingsOpen, activeDrawing?.name]);
+  const replayControls = useRef<HTMLDivElement>(null);
   const [replayState, setReplayState] = useState<ReplayState>('idle');
   const [replaySpeed, setReplaySpeed] = useState(1);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -166,7 +167,10 @@ function App() {
           if (!disposed && currentRevision === revision) setSaveStatus('Could not save. Export JSON to keep your drawing.');
         });
       },
-      onReplayChange: setReplayState,
+      onReplayChange: state => {
+        if (state === 'idle' && replayControls.current?.contains(document.activeElement)) viewport.current?.focus();
+        setReplayState(state);
+      },
     });
     engine.current = board;
     const imports = createImportController({
@@ -379,6 +383,15 @@ function App() {
             {mobile && <button ref={settingsButton} className="settings-toggle" aria-label="Drawing settings" aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>}
           </div>
           <p className="file-message" role="status">{fileMessage}</p>
+          {replayState !== 'idle' && <div ref={replayControls} className="replay-controls" role="group" aria-label="Active replay controls">
+            <span role="status">{replayState === 'paused' ? 'Replay paused' : 'Replaying drawing'} · {replaySpeed}×</span>
+            <div className="actions">
+              <button onClick={() => replayState === 'paused' ? engine.current?.resumeReplay() : engine.current?.pauseReplay()}>
+                {replayState === 'paused' ? 'Resume replay' : 'Pause replay'}
+              </button>
+              <button onClick={() => engine.current?.stopReplay()}>Stop replay</button>
+            </div>
+          </div>}
           <div ref={viewport} className={'canvas-viewport' + (hand ? ' hand-view' : '')} tabIndex={0}
             aria-label="Canvas viewport" onPointerDownCapture={event => {
               if (hand) { event.stopPropagation(); event.preventDefault(); }
@@ -483,9 +496,12 @@ function App() {
             </label>
             <p role="status">{replayState === 'playing' ? 'Playing' : replayState === 'paused' ? 'Paused' : 'Ready'}</p>
             <div className="actions">
-              <button disabled={!counts.strokes || replayState !== 'idle'} onClick={() => engine.current?.play({ speed: replaySpeed })}>Play</button>
-              <button disabled={replayState !== 'playing'} onClick={() => engine.current?.pauseReplay()}>Pause</button>
-              <button disabled={replayState !== 'paused'} onClick={() => engine.current?.resumeReplay()}>Resume</button>
+              <button disabled={!ready || !counts.strokes} onClick={() => {
+                if (replayState === 'playing') engine.current?.pauseReplay();
+                else if (replayState === 'paused') engine.current?.resumeReplay();
+                else engine.current?.play({ speed: replaySpeed });
+                if (mobile) setSettingsOpen(false);
+              }}>{replayState === 'playing' ? 'Pause' : replayState === 'paused' ? 'Resume' : 'Play'}</button>
               <button disabled={replayState === 'idle'} onClick={() => engine.current?.stopReplay()}>Stop</button>
             </div>
           </details>
