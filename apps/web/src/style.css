@@ -92,6 +92,7 @@
   .paper-hint { @apply pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm font-medium; color: #78847d; }
   .paper-hint small { @apply text-xs font-normal; }
   .hint-icon { @apply mb-1 grid size-14 place-items-center rounded-2xl; background: #546d6110; color: #698574; }
+  .replay-view:not(.hand-view), .replay-view:not(.hand-view) canvas { cursor: default; }
   .hand-view, .hand-view canvas { cursor: grab; }
   .hand-view:active, .hand-view:active canvas { cursor: grabbing; }
   .replay-controls { @apply mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel p-3 text-xs text-muted; }

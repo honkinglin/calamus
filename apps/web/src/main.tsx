@@ -282,7 +282,7 @@ function App() {
       if (!command) return;
       if (command === 'save') { exportFile('JSON'); return; }
       if (command === 'undo' || command === 'redo') { step(command === 'redo'); return; }
-      if (gestureId.current !== null) return;
+      if (gestureId.current !== null || (replayState !== 'idle' && (command === 'pen' || command === 'eraser'))) return;
       setHand(command === 'hand');
       if (command !== 'hand') setTool(command);
 
@@ -378,8 +378,8 @@ function App() {
           </div>
           <div className="toolbar-row">
             <div className="tool-dock" role="group" aria-label="Drawing tools">
-              <button title="Pen (B)" aria-label="Pen" aria-keyshortcuts="B" disabled={viewGesture} aria-pressed={!hand && tool === 'pen'} onClick={() => { setHand(false); setTool('pen'); }}><Icon name="pen" /><kbd>B</kbd></button>
-              <button title="Eraser (E)" aria-label="Eraser" aria-keyshortcuts="E" disabled={viewGesture} aria-pressed={!hand && tool === 'eraser'} onClick={() => { setHand(false); setTool('eraser'); }}><Icon name="eraser" /><kbd>E</kbd></button>
+              <button title="Pen (B)" aria-label="Pen" aria-keyshortcuts="B" disabled={viewGesture || replayState !== 'idle'} aria-pressed={!hand && tool === 'pen'} onClick={() => { setHand(false); setTool('pen'); }}><Icon name="pen" /><kbd>B</kbd></button>
+              <button title="Eraser (E)" aria-label="Eraser" aria-keyshortcuts="E" disabled={viewGesture || replayState !== 'idle'} aria-pressed={!hand && tool === 'eraser'} onClick={() => { setHand(false); setTool('eraser'); }}><Icon name="eraser" /><kbd>E</kbd></button>
               <button disabled={viewGesture} aria-pressed={hand} aria-keyshortcuts="H" title="Pan view (H)" aria-label="Hand" onClick={() => setHand(value => !value)}><Icon name="hand" /><kbd>H</kbd></button>
               <span className="dock-divider" />
               <button title="Undo" aria-label="Undo" disabled={!counts.undo} onClick={() => step(false)}><Icon name="undo" /></button>
@@ -392,7 +392,7 @@ function App() {
           <p className="file-message" role="status">{fileMessage}</p>
           {replayState !== 'idle' && <div ref={replayControls} className="replay-controls" role="group" aria-label="Active replay controls">
             <span role="status">{replayState === 'paused' ? 'Replay paused' : 'Replaying drawing'} · {replaySpeed}×</span>
-            <small className="replay-key-hint">Focus canvas: Space to pause/resume · Esc to stop</small>
+            <small className="replay-key-hint">Stop replay to draw. Focus canvas: Space to pause/resume · Esc to stop</small>
             <div className="actions">
               <button onClick={() => replayState === 'paused' ? engine.current?.resumeReplay() : engine.current?.pauseReplay()}>
                 {replayState === 'paused' ? 'Resume replay' : 'Pause replay'}
@@ -400,8 +400,13 @@ function App() {
               <button onClick={() => engine.current?.stopReplay()}>Stop replay</button>
             </div>
           </div>}
-          <div ref={viewport} className={'canvas-viewport' + (hand ? ' hand-view' : '')} tabIndex={0}
+          <div ref={viewport} className={'canvas-viewport' + (hand ? ' hand-view' : '') + (replayState !== 'idle' ? ' replay-view' : '')} tabIndex={0}
             aria-label="Canvas viewport" aria-keyshortcuts={replayState === 'idle' ? undefined : 'Space Escape'} onPointerDownCapture={event => {
+              if (replayState !== 'idle' && !hand) {
+                event.stopPropagation();
+                event.currentTarget.focus({ preventScroll: true });
+                return;
+              }
               if (hand) { event.stopPropagation(); event.preventDefault(); }
               if (gestureId.current !== null || !event.isPrimary || event.button !== 0) return;
               gestureId.current = event.pointerId;

@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- Replay disables drawing tool selection and treats canvas clicks as focus actions instead of ignored drawing gestures; stopping restores the tools while hand navigation remains available.
+
 - During replay, Space pauses/resumes and Escape stops when the canvas viewport has focus; other controls retain their native keyboard behavior.
 
 - Active replay controls remain beside the canvas, with pause/resume and stop actions, compact settings controls and focus restoration when playback ends.
