@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- During replay, Space pauses/resumes and Escape stops when the canvas viewport has focus; other controls retain their native keyboard behavior.
+
 - Active replay controls remain beside the canvas, with pause/resume and stop actions, compact settings controls and focus restoration when playback ends.
 
 - Drawing sort preference is saved locally with safe defaults for older settings and a session-only warning when storage fails.

@@ -20,3 +20,17 @@ export function consumeShortcut(event: Key & Pick<KeyboardEvent, 'preventDefault
   event.preventDefault();
   return event.repeat ? undefined : command;
 }
+
+/** Replay keys belong only to the focused canvas, never to surrounding controls. */
+export function consumeReplayShortcut(
+  event: Key & Pick<KeyboardEvent, 'preventDefault'>,
+  active: boolean,
+  canvasFocused: boolean,
+): 'toggle' | 'stop' | undefined {
+  if (!active || !canvasFocused || event.defaultPrevented || event.isComposing ||
+      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const command = event.key === ' ' ? 'toggle' : event.key === 'Escape' ? 'stop' : undefined;
+  if (!command) return;
+  event.preventDefault();
+  return event.repeat ? undefined : command;
+}

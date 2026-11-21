@@ -1,4 +1,4 @@
-import { consumeShortcut } from './shortcuts';
+import { consumeShortcut, consumeReplayShortcut } from './shortcuts';
 import { exportFilename } from './export-filename';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -271,6 +271,13 @@ function App() {
       if (!ready || libraryOpen || labOpen || (mobile && settingsOpen)) return;
       if (event.target instanceof HTMLElement &&
           (event.target.isContentEditable || event.target.closest('input, textarea, select'))) return;
+      const replayCommand = consumeReplayShortcut(event, replayState !== 'idle', event.target === viewport.current);
+      if (replayCommand === 'stop') { engine.current?.stopReplay(); return; }
+      if (replayCommand === 'toggle') {
+        if (replayState === 'paused') engine.current?.resumeReplay();
+        else engine.current?.pauseReplay();
+        return;
+      }
       const command = consumeShortcut(event);
       if (!command) return;
       if (command === 'save') { exportFile('JSON'); return; }
@@ -282,7 +289,7 @@ function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [ready, libraryOpen, labOpen, mobile, settingsOpen, activeDrawing?.name]);
+  }, [ready, libraryOpen, labOpen, mobile, settingsOpen, activeDrawing?.name, replayState]);
 
   function exportFile(format: 'SVG' | 'JSON') {
     const board = engine.current;
@@ -385,6 +392,7 @@ function App() {
           <p className="file-message" role="status">{fileMessage}</p>
           {replayState !== 'idle' && <div ref={replayControls} className="replay-controls" role="group" aria-label="Active replay controls">
             <span role="status">{replayState === 'paused' ? 'Replay paused' : 'Replaying drawing'} · {replaySpeed}×</span>
+            <small className="replay-key-hint">Focus canvas: Space to pause/resume · Esc to stop</small>
             <div className="actions">
               <button onClick={() => replayState === 'paused' ? engine.current?.resumeReplay() : engine.current?.pauseReplay()}>
                 {replayState === 'paused' ? 'Resume replay' : 'Pause replay'}
@@ -393,7 +401,7 @@ function App() {
             </div>
           </div>}
           <div ref={viewport} className={'canvas-viewport' + (hand ? ' hand-view' : '')} tabIndex={0}
-            aria-label="Canvas viewport" onPointerDownCapture={event => {
+            aria-label="Canvas viewport" aria-keyshortcuts={replayState === 'idle' ? undefined : 'Space Escape'} onPointerDownCapture={event => {
               if (hand) { event.stopPropagation(); event.preventDefault(); }
               if (gestureId.current !== null || !event.isPrimary || event.button !== 0) return;
               gestureId.current = event.pointerId;
