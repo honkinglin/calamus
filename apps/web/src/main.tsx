@@ -1,3 +1,4 @@
+import { watchGestureEnd } from './gesture-events';
 import { consumeShortcut, consumeReplayShortcut } from './shortcuts';
 import { exportFilename } from './export-filename';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -56,17 +57,19 @@ function App() {
     }
     previousZoom.current = zoom;
   }, [zoom]);
-  useEffect(() => {
-    const cancel = () => { pan.current = null; gestureId.current = null; setViewGesture(false); };
-    window.addEventListener('blur', cancel);
-    return () => window.removeEventListener('blur', cancel);
-  }, []);
-  function finishViewGesture(id: number) {
-    if (gestureId.current !== id) return;
+  function cancelViewGesture() {
+    const panId = pan.current?.id;
     pan.current = null;
     gestureId.current = null;
     setViewGesture(false);
+    const view = viewport.current;
+    // Clear state before release, which can dispatch lostpointercapture.
+    if (panId !== undefined && view?.hasPointerCapture(panId)) view.releasePointerCapture(panId);
   }
+  function finishViewGesture(id: number) {
+    if (gestureId.current === id) cancelViewGesture();
+  }
+  useEffect(() => watchGestureEnd(window, document, finishViewGesture, cancelViewGesture), []);
   const library = useRef<ReturnType<typeof createLibrary> | null>(null);
   const changingDrawing = useRef(false);
   const loadingDocument = useRef(false);
@@ -155,6 +158,7 @@ function App() {
     const board = new Calamus(canvas.current, {
       onInputLimit: limit => setFileMessage(`Drawing ${limit === 'strokes' ? 'stroke' : 'point'} limit reached. The new stroke was not saved. Undo, erase, or start a new drawing.`),
       onChange: state => {
+        cancelViewGesture();
         documentRevision.current++;
         setCounts(state);
         if (restoring || loadingDocument.current || !savingEnabled) return;
@@ -168,6 +172,7 @@ function App() {
         });
       },
       onReplayChange: state => {
+        if (state === 'playing') cancelViewGesture();
         if (state === 'idle' && replayControls.current?.contains(document.activeElement)) viewport.current?.focus();
         setReplayState(state);
       },

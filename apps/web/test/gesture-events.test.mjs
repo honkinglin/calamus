@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { watchGestureEnd } from '../src/gesture-events.ts';
+const pointer = (type,id) => Object.assign(new Event(type), {pointerId:id});
+test('global gesture endings preserve pointer identity and hidden/blur cancels',()=>{
+  const windowTarget=new EventTarget();
+  const documentTarget=Object.assign(new EventTarget(),{hidden:false});
+  const ended=[];let cancelled=0;
+  const dispose=watchGestureEnd(windowTarget,documentTarget,id=>ended.push(id),()=>cancelled++);
+  windowTarget.dispatchEvent(pointer('pointerup',7));
+  windowTarget.dispatchEvent(pointer('pointercancel',9));
+  assert.deepEqual(ended,[7,9]);
+  documentTarget.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(cancelled,0);
+  documentTarget.hidden=true;documentTarget.dispatchEvent(new Event('visibilitychange'));
+  windowTarget.dispatchEvent(new Event('blur'));
+  assert.equal(cancelled,2);
+  dispose();
+});
+test('unmount removes all gesture listeners, including capture listeners',()=>{
+  const windowTarget=new EventTarget();
+  const documentTarget=Object.assign(new EventTarget(),{hidden:true});
+  let calls=0;
+  const dispose=watchGestureEnd(windowTarget,documentTarget,()=>calls++,()=>calls++);
+  dispose();dispose();
+  windowTarget.dispatchEvent(pointer('pointerup',1));
+  windowTarget.dispatchEvent(pointer('pointercancel',1));
+  windowTarget.dispatchEvent(new Event('blur'));
+  documentTarget.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(calls,0);
+});
