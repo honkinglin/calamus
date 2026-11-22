@@ -31,7 +31,7 @@ test('render and download errors clear busy state and allow retry',async()=>{
   await s.controller.run(async()=>new Blob(),'a.png');
   failDownload=false;await s.controller.run(async()=>new Blob(),'a.png');
   assert.deepEqual(s.busy,[true,false,true,false,true,false]);
-  assert.deepEqual(s.messages,['render failed','download failed','PNG export ready.']);
+  assert.deepEqual(s.messages,['Unable to export a.png: render failed','Unable to export a.png: download failed','PNG export ready: a.png']);
 });
 
 test('cancel suppresses late success or failure and waits before allowing retry',async()=>{
@@ -46,7 +46,7 @@ test('cancel suppresses late success or failure and waits before allowing retry'
     settle(fail?new Error('late encoding failure'):new Blob());await pending;
     assert.deepEqual(s.files,[]);
     assert.deepEqual(s.busy,[true,false]);
-    assert.deepEqual(s.messages,['PNG download cancelled. Finishing image processing…','PNG download cancelled.']);
+    assert.deepEqual(s.messages,['PNG download cancelled: cancelled.png. Finishing image processing…','PNG download cancelled: cancelled.png']);
     await s.controller.run(async()=>new Blob(),'retry.png');
     assert.equal(s.files[0][1],'retry.png');
   }
@@ -58,4 +58,14 @@ test('disposing a cancelled export suppresses completion notifications',async()=
   assert.equal(s.controller.cancel(),false);
   resolve(new Blob());await pending;
   assert.equal(s.messages.length,1);assert.deepEqual(s.busy,[true]);assert.deepEqual(s.files,[]);
+});
+
+test('busy and completion labels belong to the accepted task, not a later request',async()=>{
+  const busy=[],messages=[];let resolve;
+  const controller=createExportController({busy:(value,name)=>busy.push([value,name]),notify:value=>messages.push(value),download(){}});
+  const first=controller.run(()=>new Promise(done=>resolve=done),'春日.png');
+  await controller.run(()=>{assert.fail('overlapping request');},'another.png');
+  resolve(new Blob());await first;
+  assert.deepEqual(busy,[[true,'春日.png'],[false,'春日.png']]);
+  assert.deepEqual(messages,['PNG export ready: 春日.png']);
 });

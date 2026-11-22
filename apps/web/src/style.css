@@ -96,6 +96,8 @@
   .hand-view, .hand-view canvas { cursor: grab; }
   .hand-view:active, .hand-view:active canvas { cursor: grabbing; }
   .replay-controls, .export-progress { @apply mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel p-3 text-xs text-muted; }
+  .export-progress > span { @apply min-w-0 flex-1; }
+  .export-task-name { @apply mt-1 block font-medium text-ink; overflow-wrap: anywhere; }
   .replay-key-hint { @apply order-3 basis-full text-[11px]; }
   .replay-controls .actions { @apply flex-wrap; }
   .canvas-footer { @apply mt-4 flex items-center justify-between gap-2; }

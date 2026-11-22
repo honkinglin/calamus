@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- PNG progress and result messages identify the original export filename, retaining task identity when the active drawing changes or another export is attempted.
+
 - PNG export shows progress state and lets users cancel the pending download. Encoding finishes in the background before another PNG export can start.
 
 - PNG exports reject overlapping requests and ignore late results after unmount; all export formats release download object URLs even when triggering the download fails.

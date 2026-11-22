@@ -118,6 +118,7 @@ function App() {
   const [transparentPNG, setTransparentPNG] = useState(false);
   const [exportScale, setExportScale] = useState(1);
   const [exporting, setExporting] = useState(false);
+  const [pngFilename, setPngFilename] = useState('');
   const [exportCancelled, setExportCancelled] = useState(false);
   const exportProgress = useRef<HTMLDivElement>(null);
   const pngExporter = useRef<ReturnType<typeof createExportController> | null>(null);
@@ -183,8 +184,8 @@ function App() {
       },
     });
     engine.current = board;
-    const exports = createExportController({ download: downloadBlob, busy: value => {
-      if (value) { setExportCancelled(false); setFileMessage(''); }
+    const exports = createExportController({ download: downloadBlob, busy: (value, filename) => {
+      if (value) { setPngFilename(filename); setExportCancelled(false); setFileMessage(''); }
       else if (exportProgress.current?.contains(document.activeElement)) exportMenu.current?.querySelector('summary')?.focus();
       setExporting(value);
     }, notify: setFileMessage });
@@ -390,7 +391,7 @@ function App() {
           </div>
           <p className="file-message" role="status">{fileMessage}</p>
           {exporting && <div ref={exportProgress} className="export-progress" role="group" aria-label="PNG export progress">
-            <span role="status">{exportCancelled ? 'Finishing image processing…' : 'Preparing PNG…'}</span>
+            <span role="status">{exportCancelled ? 'Finishing image processing…' : 'Preparing PNG…'}<strong className="export-task-name">{pngFilename}</strong></span>
             <button disabled={exportCancelled} onClick={() => {
               if (pngExporter.current?.cancel()) setExportCancelled(true);
             }}>{exportCancelled ? 'Download cancelled' : 'Cancel download'}</button>
