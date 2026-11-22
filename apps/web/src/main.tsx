@@ -1,3 +1,5 @@
+import { createExportController } from './export-controller';
+import { downloadBlob } from './download';
 import { watchGestureEnd } from './gesture-events';
 import { consumeShortcut, consumeReplayShortcut } from './shortcuts';
 import { exportFilename } from './export-filename';
@@ -116,6 +118,7 @@ function App() {
   const [transparentPNG, setTransparentPNG] = useState(false);
   const [exportScale, setExportScale] = useState(1);
   const [exporting, setExporting] = useState(false);
+  const pngExporter = useRef<ReturnType<typeof createExportController> | null>(null);
   const [tool, setTool] = useState<'pen' | 'eraser'>('pen');
   const [ready, setReady] = useState(false);
   const [saveStatus, setSaveStatus] = useState('Restoring drawing…');
@@ -178,6 +181,8 @@ function App() {
       },
     });
     engine.current = board;
+    const exports = createExportController({ download: downloadBlob, busy: setExporting, notify: setFileMessage });
+    pngExporter.current = exports;
     const imports = createImportController({
       revision: () => documentRevision.current,
       load: json => board.loadJSON(json),
@@ -203,6 +208,8 @@ function App() {
     return () => {
       disposed = true;
       imports.dispose();
+      exports.dispose();
+      pngExporter.current = null;
       importer.current = null;
       library.current = null;
       engine.current = null;
@@ -304,15 +311,7 @@ function App() {
         ? board.exportSVG({ crop: cropExport, padding: exportPadding })
         : board.exportJSON();
       const blob = new Blob([content], { type: format === 'SVG' ? 'image/svg+xml' : 'application/json' });
-      const url = URL.createObjectURL(blob);
-      try {
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = exportFilename(activeDrawing?.name, format === 'SVG' ? 'svg' : 'json');
-        link.click();
-      } finally {
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
+      downloadBlob(blob, exportFilename(activeDrawing?.name, format === 'SVG' ? 'svg' : 'json'));
       setFileMessage(`${format} export ready.`);
     } catch (error) {
       setFileMessage(error instanceof Error ? error.message : `Unable to export ${format}.`);
@@ -320,28 +319,17 @@ function App() {
   }
 
   async function exportImage() {
-    if (!engine.current || exporting) return;
+    const board = engine.current;
+    const exporter = pngExporter.current;
+    if (!board || !exporter) return;
     const filename = exportFilename(activeDrawing?.name, 'png');
-    setExporting(true);
-    try {
-      const blob = await engine.current.exportPNG({
-        scale: exportScale,
-        crop: cropExport,
-        padding: exportPadding,
-        background: transparentPNG ? undefined : preferences.paperColor,
-      });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.download = filename;
-      link.href = url;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setFileMessage('PNG export ready.');
-    } catch (error) {
-      setFileMessage(error instanceof Error ? error.message : 'Unable to export PNG.');
-    } finally {
-      setExporting(false);
-    }
+    const options = {
+      scale: exportScale,
+      crop: cropExport,
+      padding: exportPadding,
+      background: transparentPNG ? undefined : preferences.paperColor,
+    };
+    await exporter.run(() => board.exportPNG(options), filename);
   }
 
   return (

@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- PNG exports reject overlapping requests and ignore late results after unmount; all export formats release download object URLs even when triggering the download fails.
+
 - Viewport gesture state clears on global pointer release/cancellation, visibility loss, replay startup and document changes, releasing pan capture and restoring tool availability.
 
 - Replay disables drawing tool selection and treats canvas clicks as focus actions instead of ignored drawing gestures; stopping restores the tools while hand navigation remains available.
