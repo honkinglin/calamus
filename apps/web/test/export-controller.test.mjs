@@ -33,3 +33,29 @@ test('render and download errors clear busy state and allow retry',async()=>{
   assert.deepEqual(s.busy,[true,false,true,false,true,false]);
   assert.deepEqual(s.messages,['render failed','download failed','PNG export ready.']);
 });
+
+test('cancel suppresses late success or failure and waits before allowing retry',async()=>{
+  for(const fail of [false,true]) {
+    const s=setup();let settle;
+    assert.equal(s.controller.cancel(),false);
+    const pending=s.controller.run(()=>new Promise((resolve,reject)=>settle=fail?reject:resolve),'cancelled.png');
+    assert.equal(s.controller.cancel(),true);
+    assert.equal(s.controller.cancel(),false);
+    await s.controller.run(()=>{assert.fail('encoding still in progress');},'overlap.png');
+    assert.deepEqual(s.busy,[true]);
+    settle(fail?new Error('late encoding failure'):new Blob());await pending;
+    assert.deepEqual(s.files,[]);
+    assert.deepEqual(s.busy,[true,false]);
+    assert.deepEqual(s.messages,['PNG download cancelled. Finishing image processing…','PNG download cancelled.']);
+    await s.controller.run(async()=>new Blob(),'retry.png');
+    assert.equal(s.files[0][1],'retry.png');
+  }
+});
+test('disposing a cancelled export suppresses completion notifications',async()=>{
+  const s=setup();let resolve;
+  const pending=s.controller.run(()=>new Promise(done=>resolve=done),'cancelled.png');
+  s.controller.cancel();s.controller.dispose();
+  assert.equal(s.controller.cancel(),false);
+  resolve(new Blob());await pending;
+  assert.equal(s.messages.length,1);assert.deepEqual(s.busy,[true]);assert.deepEqual(s.files,[]);
+});

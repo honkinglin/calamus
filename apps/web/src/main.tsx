@@ -118,6 +118,8 @@ function App() {
   const [transparentPNG, setTransparentPNG] = useState(false);
   const [exportScale, setExportScale] = useState(1);
   const [exporting, setExporting] = useState(false);
+  const [exportCancelled, setExportCancelled] = useState(false);
+  const exportProgress = useRef<HTMLDivElement>(null);
   const pngExporter = useRef<ReturnType<typeof createExportController> | null>(null);
   const [tool, setTool] = useState<'pen' | 'eraser'>('pen');
   const [ready, setReady] = useState(false);
@@ -181,7 +183,11 @@ function App() {
       },
     });
     engine.current = board;
-    const exports = createExportController({ download: downloadBlob, busy: setExporting, notify: setFileMessage });
+    const exports = createExportController({ download: downloadBlob, busy: value => {
+      if (value) { setExportCancelled(false); setFileMessage(''); }
+      else if (exportProgress.current?.contains(document.activeElement)) exportMenu.current?.querySelector('summary')?.focus();
+      setExporting(value);
+    }, notify: setFileMessage });
     pngExporter.current = exports;
     const imports = createImportController({
       revision: () => documentRevision.current,
@@ -383,6 +389,12 @@ function App() {
             {mobile && <button ref={settingsButton} className="settings-toggle" aria-label="Drawing settings" aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>}
           </div>
           <p className="file-message" role="status">{fileMessage}</p>
+          {exporting && <div ref={exportProgress} className="export-progress" role="group" aria-label="PNG export progress">
+            <span role="status">{exportCancelled ? 'Finishing image processing…' : 'Preparing PNG…'}</span>
+            <button disabled={exportCancelled} onClick={() => {
+              if (pngExporter.current?.cancel()) setExportCancelled(true);
+            }}>{exportCancelled ? 'Download cancelled' : 'Cancel download'}</button>
+          </div>}
           {replayState !== 'idle' && <div ref={replayControls} className="replay-controls" role="group" aria-label="Active replay controls">
             <span role="status">{replayState === 'paused' ? 'Replay paused' : 'Replaying drawing'} · {replaySpeed}×</span>
             <small className="replay-key-hint">Stop replay to draw. Focus canvas: Space to pause/resume · Esc to stop</small>

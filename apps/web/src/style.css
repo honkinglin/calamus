@@ -95,7 +95,7 @@
   .replay-view:not(.hand-view), .replay-view:not(.hand-view) canvas { cursor: default; }
   .hand-view, .hand-view canvas { cursor: grab; }
   .hand-view:active, .hand-view:active canvas { cursor: grabbing; }
-  .replay-controls { @apply mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel p-3 text-xs text-muted; }
+  .replay-controls, .export-progress { @apply mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel p-3 text-xs text-muted; }
   .replay-key-hint { @apply order-3 basis-full text-[11px]; }
   .replay-controls .actions { @apply flex-wrap; }
   .canvas-footer { @apply mt-4 flex items-center justify-between gap-2; }
