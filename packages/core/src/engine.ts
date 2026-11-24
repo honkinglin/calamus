@@ -1,3 +1,4 @@
+import { encodePNG } from './png.js';
 import { ActiveStrokePath } from './active-path.js';
 import { ActiveStrokeRaster } from './active-raster.js';
 import { StrokeProcessor } from './stroke.js';
@@ -181,21 +182,21 @@ export class Calamus {
     const canvas = this.canvas.ownerDocument.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('Canvas 2D is unavailable.');
-    context.setTransform(width / bounds.width, 0, 0, height / bounds.height,
-      -bounds.x * width / bounds.width, -bounds.y * height / bounds.height);
-    if (options.background !== undefined) {
-      context.fillStyle = options.background;
-      context.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+    try {
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Canvas 2D is unavailable.');
+      context.setTransform(width / bounds.width, 0, 0, height / bounds.height,
+        -bounds.x * width / bounds.width, -bounds.y * height / bounds.height);
+      if (options.background !== undefined) {
+        context.fillStyle = options.background;
+        context.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+      }
+      for (const stroke of this.strokes) drawStroke(context, stroke);
+      return encodePNG(canvas);
+    } catch (error) {
+      canvas.width = canvas.height = 0;
+      throw error;
     }
-    for (const stroke of this.strokes) drawStroke(context, stroke);
-    return new Promise((resolve, reject) => {
-      canvas.toBlob(blob => {
-        if (blob) resolve(blob);
-        else reject(new Error('Unable to encode PNG.'));
-      }, 'image/png');
-    });
   }
 
   exportSVG(options: CropOptions = {}): string {

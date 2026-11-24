@@ -36,6 +36,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### SDK
 
+- PNG encoding rejects after a 30-second wait, ignores late callbacks and clears temporary canvas dimensions on success or failure. The timeout does not interrupt synchronous rendering or browser-internal encoding.
+
 - Document edits prevent idle callbacks from restarting an obsolete replay and yield to disposal or a newer edit performed by the callback.
 
 - Restarting playback respects disposal or a newer play request made inside the idle callback, avoiding stale frame scheduling and overwritten playback settings.
