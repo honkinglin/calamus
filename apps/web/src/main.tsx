@@ -363,9 +363,9 @@ function App() {
             <summary className="primary"><Icon name="download" />Export<Icon name="chevron" /></summary>
             <div className="export-popover">
               <p className="eyebrow">SAVE A COPY</p>
-              <button disabled={exporting} onClick={() => { closeExportMenu(); void exportImage(); }}>{exporting ? 'Exporting…' : 'PNG image'}<span>Raster</span></button>
-              <button onClick={() => { closeExportMenu(); exportFile('SVG'); }}>SVG image<span>Vector</span></button>
-              <button aria-keyshortcuts="Control+S Meta+S" title="Save JSON backup (Ctrl/Cmd + S)" onClick={() => { closeExportMenu(); exportFile('JSON'); }}>Calamus document<span>JSON</span></button>
+              <button aria-label={exporting ? 'Exporting PNG image' : 'Export PNG image'} disabled={exporting} onClick={() => { closeExportMenu(); void exportImage(); }}>{exporting ? 'Exporting…' : 'PNG image'}<span>Raster</span></button>
+              <button aria-label="Export SVG image" onClick={() => { closeExportMenu(); exportFile('SVG'); }}>SVG image<span>Vector</span></button>
+              <button aria-label="Export Calamus document as JSON" aria-keyshortcuts="Control+S Meta+S" title="Save JSON backup (Ctrl/Cmd + S)" onClick={() => { closeExportMenu(); exportFile('JSON'); }}>Calamus document<span>JSON</span></button>
             </div>
           </details>
         </div>
