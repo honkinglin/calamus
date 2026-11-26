@@ -237,6 +237,26 @@ export class Calamus {
     this.commit(replacement);
   }
 
+  /** Move committed strokes in logical coordinates as one undoable edit. */
+  moveStrokes(indices: readonly number[], dx: number, dy: number): void {
+    this.assertAlive();
+    if (!Number.isFinite(dx) || !Number.isFinite(dy)) {
+      throw new RangeError('Stroke offsets must be finite.');
+    }
+    const selected = new Set(indices);
+    for (const index of selected) {
+      if (!Number.isInteger(index) || index < 0 || index >= this.strokes.length) {
+        throw new RangeError('Stroke index is out of range.');
+      }
+    }
+    if (!selected.size || (dx === 0 && dy === 0)) return;
+    // setStrokes validates the entire result before interrupting replay or history.
+    this.setStrokes(this.strokes.map((stroke, index) => selected.has(index) ? {
+      brush: stroke.brush,
+      points: stroke.points.map(point => ({ ...point, x: point.x + dx, y: point.y + dy })),
+    } : stroke));
+  }
+
   clear(): void {
     this.assertAlive();
     if (!this.prepareEdit()) return;

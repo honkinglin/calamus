@@ -301,6 +301,38 @@ test('committed geometry is cached, DPR invalidates it and destroy removes obser
     engine.clear();
     engine.undo();
     assert.equal(engine.exportJSON(), preservedDocument);
+    const beforeMove = engine.getStrokes();
+    const beforeMoveJSON = engine.exportJSON();
+    const beforeMoveSVG = engine.exportSVG();
+    const beforeMoveUndo = engine.state.undo;
+    engine.moveStrokes([0, 0], 12.5, -7);
+    const afterMove = engine.getStrokes();
+    assert.deepEqual(afterMove[0], {
+      brush: beforeMove[0].brush,
+      points: beforeMove[0].points.map(point => ({ ...point, x: point.x + 12.5, y: point.y - 7 })),
+    });
+    assert.deepEqual(afterMove.slice(1), beforeMove.slice(1));
+    assert.equal(engine.state.undo, beforeMoveUndo + 1);
+    assert.deepEqual(parseDocument(engine.exportJSON()).strokes, afterMove);
+    assert.notEqual(engine.exportSVG(), beforeMoveSVG);
+    engine.undo();
+    assert.equal(engine.exportJSON(), beforeMoveJSON);
+    engine.redo();
+    assert.deepEqual(engine.getStrokes(), afterMove);
+    const movedState = engine.state;
+    engine.moveStrokes([], 10, 10);
+    engine.moveStrokes([0], 0, 0);
+    assert.deepEqual(engine.state, movedState);
+    for (const [indices, dx, dy] of [
+      [[-1], 1, 1], [[afterMove.length], 1, 1], [[0.5], 1, 1],
+      [[0], Infinity, 0], [[0], 0, NaN], [[0], 2_000_000, 0],
+    ]) {
+      assert.throws(() => engine.moveStrokes(indices, dx, dy));
+      assert.deepEqual(engine.getStrokes(), afterMove);
+      assert.deepEqual(engine.state, movedState);
+    }
+    engine.undo();
+    assert.equal(engine.exportJSON(), beforeMoveJSON);
     const exportedCanvas = new Surface();
     surface.ownerDocument.createElement = () => exportedCanvas;
     let encodedSize;

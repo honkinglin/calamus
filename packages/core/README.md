@@ -45,6 +45,9 @@ const json = drawing.exportJSON();
 const png = await drawing.exportPNG({ scale: 2 });
 drawing.loadJSON(json);
 
+// Move the first committed stroke in logical canvas coordinates.
+if (drawing.getStrokes().length) drawing.moveStrokes([0], 20, -10);
+
 // Call when unmounting or removing the canvas.
 drawing.destroy();
 ```
@@ -54,6 +57,8 @@ The engine maps pointer coordinates into the logical document size and adapts th
 Exports contain committed strokes, not an unfinished gesture. Store the returned JSON or Blob in your application; the SDK does not upload or persist documents automatically. Brush configuration accepts only 3/4/6/8-digit hexadecimal colors, sizes 0.01–4096, and follow radii 0–4096. Logical canvas dimensions must be 1–32768. Invalid settings are rejected before replacing the current brush. Transparent strokes retain a single fill; very dense transparent paths can still be expensive.
 
 PNG encoding rejects on failure or after a 30-second wait. Temporary export canvases are cleared on completion or failure, and late callbacks are ignored. Catch the returned promise to report failures and allow retries. The timeout does not interrupt synchronous drawing or browser-internal encoding; background timer throttling can delay it.
+
+`moveStrokes(indices, dx, dy)` moves committed strokes as one undoable edit. Indices are zero-based positions in the current `getStrokes()` result; re-read them after document edits. Duplicate indices move only once. Empty selections and zero offsets do not create history. Non-finite offsets, invalid indices and results outside the document coordinate limits are rejected before changing the document. Pressure, timing, brush settings and drawing order are preserved. A successful move stops replay through the normal edit lifecycle. Selection UI and drag previews are application responsibilities.
 
 ## Replay and lifecycle
 
