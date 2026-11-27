@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- Stroke dragging ignores cancellation from unrelated pointers, discards invalid coordinate mappings, and clears busy state when pointer capture fails.
+
 - Add single-stroke selection and drag previews, committing movement as one undoable edit on release. Escape or interrupted pointer gestures discard the preview.
 
 - Export buttons have explicit accessible labels identifying PNG, SVG and JSON formats.
