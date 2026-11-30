@@ -44,7 +44,7 @@ export function StrokeSelection({ strokes, move, notify, busy }: {
     const bounds = root.current?.getBoundingClientRect();
     return bounds ? selectionPoint(clientX, clientY, bounds) : null;
   }
-  return <svg ref={root} className="stroke-selection" viewBox="0 0 1000 700" preserveAspectRatio="none"
+  return <><span className="sr-only" role="status">{selected === null ? 'No stroke selected.' : `Stroke ${selected + 1} of ${strokes.length} selected.`}</span><svg ref={root} className="stroke-selection" viewBox="0 0 1000 700" preserveAspectRatio="none"
     tabIndex={0} role="group" aria-label={`Stroke selection. ${selected === null ? 'No stroke selected.' : `Stroke ${selected + 1} of ${strokes.length} selected.`} Enter selects next, Shift Enter previous. Arrow keys move, Shift moves ten units. Escape cancels.`}
     onKeyDown={event => {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancel(); setSelected(null); return; }
@@ -57,7 +57,7 @@ export function StrokeSelection({ strokes, move, notify, busy }: {
       if (command.type === 'cycle') {
         const next = cycleSelection(selected, strokes.length, command.direction);
         setSelected(next);
-        notify(next === null ? 'No strokes to select.' : `Stroke ${next + 1} of ${strokes.length} selected.`);
+
       } else if (selected !== null) {
         retainSelection.current = selected;
         try { move(selected, command.dx, command.dy); }
@@ -106,5 +106,5 @@ export function StrokeSelection({ strokes, move, notify, busy }: {
       fill={selected === index ? 'rgba(71, 124, 108, 0.22)' : 'transparent'}
       stroke={selected === index ? '#477c6c' : 'none'} strokeWidth={2} vectorEffect="non-scaling-stroke"
       transform={selected === index ? `translate(${offset.x} ${offset.y})` : undefined} />)}
-  </svg>;
+  </svg></>;
 }
