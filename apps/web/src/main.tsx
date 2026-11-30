@@ -396,7 +396,7 @@ function App() {
             </div>
             {mobile && <button ref={settingsButton} className="settings-toggle" aria-label="Drawing settings" aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>}
           </div>
-          {selecting && replayState === 'idle' && <p className="setting-note" role="status">Shift click or enable Multiple selection to pick strokes. Turn it off to drag the group. Focus the canvas and press Enter to select one. Arrows move 1 unit; Shift moves 10. Escape cancels.</p>}
+          {selecting && replayState === 'idle' && <p className="setting-note" role="status">Drag empty paper to enclose whole strokes. Shift click or enable Multiple selection to add strokes. Turn it off to drag the group. Focus the canvas and press Enter to select one. Arrows move 1 unit; Shift moves 10. Escape cancels.</p>}
           <p className="file-message" role="status">{fileMessage}</p>
           {exporting && <div ref={exportProgress} className="export-progress" role="group" aria-label="PNG export progress">
             <span role="status">{exportCancelled ? 'Finishing image processing…' : 'Preparing PNG…'}<strong className="export-task-name">{pngFilename}</strong></span>

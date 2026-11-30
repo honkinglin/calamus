@@ -1,3 +1,5 @@
+import { selectionBox, enclosedStrokes, geometryBounds } from './selection-box';
+import type { SelectionBox } from './selection-box';
 import { createPortal } from 'react-dom';
 import { selectStroke, selectionLabel } from './selection-set';
 import { consumeSelectionCommand, cycleSelection } from './selection-keys';
@@ -16,15 +18,19 @@ export function StrokeSelection({ strokes, move, notify, busy, actionsTarget }: 
 }) {
   const [selected, setSelected] = useState<number[]>([]);
   const [additive, setAdditive] = useState(false);
+  const [marquee, setMarquee] = useState<SelectionBox | null>(null);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const retainSelection = useRef<number[] | null>(null);
   const root = useRef<SVGSVGElement>(null);
-  const drag = useRef<{ id: number; indices: number[]; x: number; y: number } | null>(null);
-  const paths = useMemo(() => strokes.map(stroke => createStrokeGeometry(stroke).map(polygon =>
-    polygon.map((point, index) => `${index ? 'L' : 'M'}${point.x} ${point.y}`).join(' ') + 'Z').join(' ')), [strokes]);
+  const drag = useRef<{ id: number; box: boolean; indices: number[]; x: number; y: number } | null>(null);
+  const geometry = useMemo(() => strokes.map(createStrokeGeometry), [strokes]);
+  const bounds = useMemo(() => geometry.map(geometryBounds), [geometry]);
+  const paths = useMemo(() => geometry.map(polygons => polygons.map(polygon =>
+    polygon.map((point, index) => `${index ? 'L' : 'M'}${point.x} ${point.y}`).join(' ') + 'Z').join(' ')), [geometry]);
   function cancel() {
     const id = drag.current?.id;
     drag.current = null;
+    setMarquee(null);
     busy(false);
     setOffset({ x: 0, y: 0 });
     if (id !== undefined && root.current?.hasPointerCapture(id)) root.current.releasePointerCapture(id);
@@ -87,15 +93,22 @@ export function StrokeSelection({ strokes, move, notify, busy, actionsTarget }: 
       if (!event.isPrimary || event.button !== 0 || drag.current) return;
       event.currentTarget.focus({ preventScroll: true });
       const index = (event.target as SVGElement).getAttribute('data-stroke');
-      if (index === null) { setSelected([]); return; }
       const origin = point(event.clientX, event.clientY);
       if (!origin) return;
+      if (index === null) {
+        drag.current = { id: event.pointerId, box: true, indices: event.shiftKey || additive ? selected : [], ...origin };
+        setMarquee(selectionBox(origin, origin));
+        busy(true);
+        try { event.currentTarget.setPointerCapture(event.pointerId); }
+        catch { cancel(); }
+        return;
+      }
       const selectedIndex = Number(index);
       const indices = selectStroke(selected, selectedIndex, event.shiftKey || additive);
       setSelected(indices);
       if (event.shiftKey || additive) return;
       busy(true);
-      drag.current = { id: event.pointerId, indices, ...origin };
+      drag.current = { id: event.pointerId, box: false, indices, ...origin };
       try { event.currentTarget.setPointerCapture(event.pointerId); }
       catch { cancel(); }
     }}
@@ -104,7 +117,8 @@ export function StrokeSelection({ strokes, move, notify, busy, actionsTarget }: 
       if (!start || start.id !== event.pointerId) return;
       const current = point(event.clientX, event.clientY);
       if (!current) { cancel(); return; }
-      setOffset({ x: current.x - start.x, y: current.y - start.y });
+      if (start.box) setMarquee(selectionBox(start, current));
+      else setOffset({ x: current.x - start.x, y: current.y - start.y });
     }}
     onPointerUp={event => {
       const start = drag.current;
@@ -112,6 +126,10 @@ export function StrokeSelection({ strokes, move, notify, busy, actionsTarget }: 
       const current = point(event.clientX, event.clientY);
       cancel();
       if (!current) return;
+      if (start.box) {
+        setSelected(enclosedStrokes(bounds, selectionBox(start, current), start.indices));
+        return;
+      }
       try { move(start.indices, current.x - start.x, current.y - start.y); }
       catch (error) { notify(error instanceof Error ? error.message : 'Unable to move stroke.'); }
     }} onPointerCancel={event => {
@@ -123,5 +141,8 @@ export function StrokeSelection({ strokes, move, notify, busy, actionsTarget }: 
       fill={selected.includes(index) ? 'rgba(71, 124, 108, 0.22)' : 'transparent'}
       stroke={selected.includes(index) ? '#477c6c' : 'none'} strokeWidth={2} vectorEffect="non-scaling-stroke"
       transform={selected.includes(index) ? `translate(${offset.x} ${offset.y})` : undefined} />)}
+    {marquee && <rect x={marquee.x} y={marquee.y} width={marquee.width} height={marquee.height}
+      fill="rgba(71, 124, 108, 0.12)" stroke="#477c6c" strokeWidth={1.5} strokeDasharray="5 4"
+      vectorEffect="non-scaling-stroke" pointerEvents="none" />}
   </svg></>;
 }
