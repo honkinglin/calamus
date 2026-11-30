@@ -1,4 +1,4 @@
-import { selectionCommand, cycleSelection } from './selection-keys';
+import { consumeSelectionCommand, cycleSelection } from './selection-keys';
 import { selectionPoint, ownsSelectionPointer } from './selection-coordinates';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createStrokeGeometry } from '@calamus/core';
@@ -46,14 +46,18 @@ export function StrokeSelection({ strokes, move, notify, busy }: {
   }
   return <><span className="sr-only" role="status">{selected === null ? 'No stroke selected.' : `Stroke ${selected + 1} of ${strokes.length} selected.`}</span><svg ref={root} className="stroke-selection" viewBox="0 0 1000 700" preserveAspectRatio="none"
     tabIndex={0} role="group" aria-label={`Stroke selection. ${selected === null ? 'No stroke selected.' : `Stroke ${selected + 1} of ${strokes.length} selected.`} Enter selects next, Shift Enter previous. Arrow keys move, Shift moves ten units. Escape cancels.`}
+    onBlur={cancel}
     onKeyDown={event => {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancel(); setSelected(null); return; }
-      if (event.repeat && selectionCommand({ key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey, shiftKey: event.shiftKey, isComposing: event.nativeEvent.isComposing, defaultPrevented: event.defaultPrevented, repeat: false })) {
-        event.preventDefault(); event.stopPropagation(); return;
-      }
-      const command = selectionCommand({ key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey, shiftKey: event.shiftKey, isComposing: event.nativeEvent.isComposing, defaultPrevented: event.defaultPrevented, repeat: event.repeat });
-      if (!command || drag.current) return;
-      event.preventDefault(); event.stopPropagation();
+      const command = consumeSelectionCommand({
+        key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey,
+        altKey: event.altKey, shiftKey: event.shiftKey,
+        isComposing: event.nativeEvent.isComposing,
+        defaultPrevented: event.defaultPrevented, repeat: event.repeat,
+        preventDefault: () => event.preventDefault(),
+        stopPropagation: () => event.stopPropagation(),
+      }, drag.current !== null);
+      if (!command) return;
       if (command.type === 'cycle') {
         const next = cycleSelection(selected, strokes.length, command.direction);
         setSelected(next);

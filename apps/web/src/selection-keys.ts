@@ -17,3 +17,15 @@ export function cycleSelection(current: number | null, count: number, direction:
   if (current === null || current >= count) return direction > 0 ? 0 : count - 1;
   return (current + direction + count) % count;
 }
+
+/** Recognized keys never scroll the paper, even while dragging or held down. */
+export function consumeSelectionCommand(
+  event: SelectionKey & Pick<KeyboardEvent, 'preventDefault' | 'stopPropagation'>,
+  dragging: boolean,
+): SelectionCommand | undefined {
+  const command = selectionCommand({ ...event, repeat: false });
+  if (!command) return;
+  event.preventDefault();
+  event.stopPropagation();
+  return event.repeat || dragging ? undefined : command;
+}

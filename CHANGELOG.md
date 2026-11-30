@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- Selection arrow keys no longer scroll during pointer dragging; losing selection focus cancels the uncommitted drag preview while preserving normal Tab navigation.
+
 - Selection announcements now follow the live selection state, clearing stale selected-stroke messages after undo or deselection.
 
 - Focused stroke selection supports Enter/Shift+Enter to cycle strokes and arrow keys to move by one logical unit (ten with Shift), preserving selection after nudges and ignoring key repeat.
