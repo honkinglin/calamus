@@ -9,10 +9,11 @@ import { createStrokeGeometry } from '@calamus/core';
 import type { Stroke } from '@calamus/core';
 
 /** SVG hit regions follow the same filled geometry as the canvas renderer. */
-export function StrokeSelection({ strokes, move, notify, busy, actionsTarget }: {
+export function StrokeSelection({ strokes, move, remove, notify, busy, actionsTarget }: {
   strokes: Stroke[];
   actionsTarget: HTMLDivElement | null;
   busy: (value: boolean) => void;
+  remove: (indices: number[]) => void;
   move: (indices: number[], dx: number, dy: number) => void;
   notify: (message: string) => void;
 }) {
@@ -50,6 +51,13 @@ export function StrokeSelection({ strokes, move, notify, busy, actionsTarget }: 
     setSelected(retainSelection.current ?? []);
     retainSelection.current = null;
   }, [strokes]);
+  function removeSelected() {
+    if (!selected.length || drag.current) return;
+    retainSelection.current = null;
+    try { remove(selected); }
+    catch (error) { notify(error instanceof Error ? error.message : 'Unable to delete strokes.'); }
+    root.current?.focus({ preventScroll: true });
+  }
   function point(clientX: number, clientY: number) {
     const bounds = root.current?.getBoundingClientRect();
     return bounds ? selectionPoint(clientX, clientY, bounds) : null;
@@ -58,9 +66,10 @@ export function StrokeSelection({ strokes, move, notify, busy, actionsTarget }: 
     <span role="status">{selected.length} selected</span>
     <button disabled={!strokes.length} onClick={() => { cancel(); setSelected(strokes.map((_, index) => index)); root.current?.focus({ preventScroll: true }); }}>Select all</button>
     <button disabled={!selected.length} onClick={() => { cancel(); setSelected([]); root.current?.focus({ preventScroll: true }); }}>Clear selection</button>
+    <button disabled={!selected.length} onClick={removeSelected}>Delete selected</button>
     <button aria-pressed={additive} onClick={() => { cancel(); setAdditive(value => !value); }}>Multiple selection</button>
   </div>, actionsTarget)}<svg ref={root} className="stroke-selection" viewBox="0 0 1000 700" preserveAspectRatio="none"
-    tabIndex={0} role="group" aria-label={`Stroke selection. ${selectionLabel(selected, strokes.length)} Control or Command A selects all. Shift click toggles strokes. Enter selects next, Shift Enter previous. Arrow keys move, Shift moves ten units. Escape cancels.`}
+    tabIndex={0} role="group" aria-label={`Stroke selection. ${selectionLabel(selected, strokes.length)} Control or Command A selects all. Shift click toggles strokes. Enter selects next, Shift Enter previous. Arrow keys move, Shift moves ten units. Delete removes selected strokes. Escape cancels.`}
     onBlur={cancel}
     onKeyDown={event => {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancel(); setSelected([]); return; }
@@ -73,7 +82,9 @@ export function StrokeSelection({ strokes, move, notify, busy, actionsTarget }: 
         stopPropagation: () => event.stopPropagation(),
       }, drag.current !== null);
       if (!command) return;
-      if (command.type === 'all') {
+      if (command.type === 'remove') {
+        removeSelected();
+      } else if (command.type === 'all') {
         setSelected(strokes.map((_, index) => index));
       } else if (command.type === 'cycle') {
         const next = cycleSelection(selected.at(-1) ?? null, strokes.length, command.direction);

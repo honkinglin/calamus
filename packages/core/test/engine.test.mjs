@@ -345,7 +345,28 @@ test('committed geometry is cached, DPR invalidates it and destroy removes obser
     assert.deepEqual(groupEngine.getStrokes().map(stroke => stroke.points), groupStrokes.map(stroke => stroke.points));
     groupEngine.redo();
     assert.deepEqual(groupEngine.getStrokes().map(stroke => stroke.points[0].x), [7, 20, 47]);
+    const beforeRemove = groupEngine.exportJSON();
+    const removeHistory = groupEngine.state.undo;
+    groupEngine.removeStrokes([0, 2, 0]);
+    assert.deepEqual(groupEngine.getStrokes().map(stroke => stroke.points[0].x), [20]);
+    assert.equal(groupEngine.state.undo, removeHistory + 1);
+    groupEngine.undo();
+    assert.equal(groupEngine.exportJSON(), beforeRemove);
+    groupEngine.redo();
+    const survivor = groupEngine.exportJSON();
+    const survivorState = groupEngine.state;
+    groupEngine.removeStrokes([]);
+    for (const indices of [[-1], [0, 1], [0.5], [NaN]]) {
+      assert.throws(() => groupEngine.removeStrokes(indices), /index/);
+      assert.equal(groupEngine.exportJSON(), survivor);
+      assert.deepEqual(groupEngine.state, survivorState);
+    }
+    groupEngine.removeStrokes([0]);
+    assert.equal(groupEngine.getStrokes().length, 0);
+    groupEngine.undo();
+    assert.equal(groupEngine.exportJSON(), survivor);
     groupEngine.destroy();
+    assert.throws(() => groupEngine.removeStrokes([]), /destroyed/);
     const exportedCanvas = new Surface();
     surface.ownerDocument.createElement = () => exportedCanvas;
     let encodedSize;

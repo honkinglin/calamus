@@ -54,3 +54,13 @@ test('select all accepts platform modifiers but preserves other modified shortcu
   }
   assert.equal(selectionCommand(key('a')), undefined);
 });
+
+test('selection deletion is unmodified, nonrepeating and suppressed during drag', () => {
+  for (const name of ['Delete', 'Backspace']) {
+    assert.deepEqual(selectionCommand(key(name)), { type: 'remove' });
+    for (const flag of ['shiftKey', 'ctrlKey', 'metaKey', 'altKey', 'isComposing', 'repeat', 'defaultPrevented']) assert.equal(selectionCommand(key(name, { [flag]: true })), undefined);
+    const calls = [];
+    assert.equal(consumeSelectionCommand({ ...key(name), preventDefault: () => calls.push('prevent'), stopPropagation: () => calls.push('stop') }, true), undefined);
+    assert.deepEqual(calls, ['prevent', 'stop']);
+  }
+});

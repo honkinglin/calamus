@@ -257,6 +257,19 @@ export class Calamus {
     } : stroke));
   }
 
+  /** Remove committed strokes as one undoable edit, preserving survivor order. */
+  removeStrokes(indices: readonly number[]): void {
+    this.assertAlive();
+    const selected = new Set(indices);
+    for (const index of selected) {
+      if (!Number.isInteger(index) || index < 0 || index >= this.strokes.length) {
+        throw new RangeError('Stroke index is out of range.');
+      }
+    }
+    if (!selected.size) return;
+    this.setStrokes(this.strokes.filter((_, index) => !selected.has(index)));
+  }
+
   clear(): void {
     this.assertAlive();
     if (!this.prepareEdit()) return;

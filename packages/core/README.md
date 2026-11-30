@@ -60,6 +60,8 @@ PNG encoding rejects on failure or after a 30-second wait. Temporary export canv
 
 `moveStrokes(indices, dx, dy)` moves committed strokes as one undoable edit. Indices are zero-based positions in the current `getStrokes()` result; re-read them after document edits. Duplicate indices move only once. Empty selections and zero offsets do not create history. Non-finite offsets, invalid indices and results outside the document coordinate limits are rejected before changing the document. Pressure, timing, brush settings and drawing order are preserved. A successful move stops replay through the normal edit lifecycle. Selection UI and drag previews are application responsibilities.
 
+`removeStrokes(indices)` removes committed strokes as one undoable edit, preserving the order and data of surviving strokes. Indices refer to the current document, duplicates are ignored, and an empty selection is a no-op. Invalid indices are rejected before editing. Call `undo()` to restore the group; deletion uses the same replay-stop and edit lifecycle as `setStrokes()`.
+
 ## Replay and lifecycle
 
 Create one engine per mounted canvas. The helper below loads a saved document, reports playback state, and returns controls for your own buttons:

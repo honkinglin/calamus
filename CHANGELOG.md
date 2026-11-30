@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- Delete selected strokes through the selection toolbar or Delete/Backspace while the selection surface is focused; group deletion is undoable.
+
 - Successful pointer moves retain the selected stroke group for further adjustments; undo still clears the selection.
 
 - Drag empty paper to select strokes fully enclosed by a rectangle. Shift or multiple-selection mode adds enclosed strokes to the existing selection.
@@ -55,6 +57,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 - PNG, SVG and JSON downloads use the current drawing name with portable filename sanitization, Unicode support and a bounded UTF-8 length. PNG captures the name before asynchronous rendering.
 
 ### SDK
+
+- Add `Calamus.removeStrokes(indices)` with atomic index validation and a single undo entry for grouped deletion.
 
 - Add `Calamus.moveStrokes(indices, dx, dy)` for atomic, undoable translation of committed strokes with validated coordinates and preserved pressure/timing.
 

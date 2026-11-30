@@ -1,5 +1,5 @@
 type SelectionKey = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'isComposing' | 'defaultPrevented' | 'repeat'>;
-export type SelectionCommand = { type: 'all' } | { type: 'cycle'; direction: number } | { type: 'move'; dx: number; dy: number };
+export type SelectionCommand = { type: 'remove' } | { type: 'all' } | { type: 'cycle'; direction: number } | { type: 'move'; dx: number; dy: number };
 /** Scope this handler to the selection surface, leaving Tab and global shortcuts intact. */
 export function selectionCommand(event: SelectionKey): SelectionCommand | undefined {
   if (event.defaultPrevented || event.isComposing || event.altKey || event.repeat) return;
@@ -7,6 +7,7 @@ export function selectionCommand(event: SelectionKey): SelectionCommand | undefi
     if (event.key.toLowerCase() === 'a' && !event.shiftKey) return { type: 'all' };
     return;
   }
+  if (!event.shiftKey && (event.key === 'Delete' || event.key === 'Backspace')) return { type: 'remove' };
   if (event.key === 'Enter') return { type: 'cycle', direction: event.shiftKey ? -1 : 1 };
   const step = event.shiftKey ? 10 : 1;
   switch (event.key) {
