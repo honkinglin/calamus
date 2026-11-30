@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- Successful pointer moves retain the selected stroke group for further adjustments; undo still clears the selection.
+
 - Drag empty paper to select strokes fully enclosed by a rectangle. Shift or multiple-selection mode adds enclosed strokes to the existing selection.
 
 - Add Select all, Clear selection and a modifier-free multiple-selection toggle outside the paper, plus Ctrl/Cmd+A when the selection surface is focused.

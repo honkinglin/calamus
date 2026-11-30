@@ -130,8 +130,14 @@ export function StrokeSelection({ strokes, move, notify, busy, actionsTarget }: 
         setSelected(enclosedStrokes(bounds, selectionBox(start, current), start.indices));
         return;
       }
-      try { move(start.indices, current.x - start.x, current.y - start.y); }
-      catch (error) { notify(error instanceof Error ? error.message : 'Unable to move stroke.'); }
+      const dx = current.x - start.x, dy = current.y - start.y;
+      if (dx === 0 && dy === 0) return;
+      retainSelection.current = start.indices;
+      try { move(start.indices, dx, dy); }
+      catch (error) {
+        retainSelection.current = null;
+        notify(error instanceof Error ? error.message : 'Unable to move stroke.');
+      }
     }} onPointerCancel={event => {
       if (ownsSelectionPointer(drag.current, event.pointerId)) cancel();
     }} onLostPointerCapture={event => {
