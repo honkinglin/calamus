@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { selectStroke, selectionLabel } from './selection-set';
 import { consumeSelectionCommand, cycleSelection } from './selection-keys';
 import { selectionPoint, ownsSelectionPointer } from './selection-coordinates';
@@ -6,13 +7,15 @@ import { createStrokeGeometry } from '@calamus/core';
 import type { Stroke } from '@calamus/core';
 
 /** SVG hit regions follow the same filled geometry as the canvas renderer. */
-export function StrokeSelection({ strokes, move, notify, busy }: {
+export function StrokeSelection({ strokes, move, notify, busy, actionsTarget }: {
   strokes: Stroke[];
+  actionsTarget: HTMLDivElement | null;
   busy: (value: boolean) => void;
   move: (indices: number[], dx: number, dy: number) => void;
   notify: (message: string) => void;
 }) {
   const [selected, setSelected] = useState<number[]>([]);
+  const [additive, setAdditive] = useState(false);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const retainSelection = useRef<number[] | null>(null);
   const root = useRef<SVGSVGElement>(null);
@@ -45,8 +48,13 @@ export function StrokeSelection({ strokes, move, notify, busy }: {
     const bounds = root.current?.getBoundingClientRect();
     return bounds ? selectionPoint(clientX, clientY, bounds) : null;
   }
-  return <><span className="sr-only" role="status">{selectionLabel(selected, strokes.length)}</span><svg ref={root} className="stroke-selection" viewBox="0 0 1000 700" preserveAspectRatio="none"
-    tabIndex={0} role="group" aria-label={`Stroke selection. ${selectionLabel(selected, strokes.length)} Shift click toggles strokes. Enter selects next, Shift Enter previous. Arrow keys move, Shift moves ten units. Escape cancels.`}
+  return <>{actionsTarget && createPortal(<div className="selection-actions" role="group" aria-label="Selection actions" onPointerDown={event => event.stopPropagation()}>
+    <span role="status">{selected.length} selected</span>
+    <button disabled={!strokes.length} onClick={() => { cancel(); setSelected(strokes.map((_, index) => index)); root.current?.focus({ preventScroll: true }); }}>Select all</button>
+    <button disabled={!selected.length} onClick={() => { cancel(); setSelected([]); root.current?.focus({ preventScroll: true }); }}>Clear selection</button>
+    <button aria-pressed={additive} onClick={() => { cancel(); setAdditive(value => !value); }}>Multiple selection</button>
+  </div>, actionsTarget)}<svg ref={root} className="stroke-selection" viewBox="0 0 1000 700" preserveAspectRatio="none"
+    tabIndex={0} role="group" aria-label={`Stroke selection. ${selectionLabel(selected, strokes.length)} Control or Command A selects all. Shift click toggles strokes. Enter selects next, Shift Enter previous. Arrow keys move, Shift moves ten units. Escape cancels.`}
     onBlur={cancel}
     onKeyDown={event => {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancel(); setSelected([]); return; }
@@ -59,7 +67,9 @@ export function StrokeSelection({ strokes, move, notify, busy }: {
         stopPropagation: () => event.stopPropagation(),
       }, drag.current !== null);
       if (!command) return;
-      if (command.type === 'cycle') {
+      if (command.type === 'all') {
+        setSelected(strokes.map((_, index) => index));
+      } else if (command.type === 'cycle') {
         const next = cycleSelection(selected.at(-1) ?? null, strokes.length, command.direction);
         setSelected(next === null ? [] : [next]);
 
@@ -81,9 +91,9 @@ export function StrokeSelection({ strokes, move, notify, busy }: {
       const origin = point(event.clientX, event.clientY);
       if (!origin) return;
       const selectedIndex = Number(index);
-      const indices = selectStroke(selected, selectedIndex, event.shiftKey);
+      const indices = selectStroke(selected, selectedIndex, event.shiftKey || additive);
       setSelected(indices);
-      if (event.shiftKey) return;
+      if (event.shiftKey || additive) return;
       busy(true);
       drag.current = { id: event.pointerId, indices, ...origin };
       try { event.currentTarget.setPointerCapture(event.pointerId); }

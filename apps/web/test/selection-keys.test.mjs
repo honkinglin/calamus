@@ -43,3 +43,14 @@ test('selection consumption leaves Tab, undo, save and composition to their owne
     assert.equal(consumeSelectionCommand({ ...event, preventDefault: () => assert.fail('unexpected prevention'), stopPropagation: () => assert.fail('unexpected propagation stop') }, true), undefined);
   }
 });
+
+test('select all accepts platform modifiers but preserves other modified shortcuts', () => {
+  for (const modifier of ['ctrlKey', 'metaKey']) {
+    assert.deepEqual(selectionCommand(key('a', { [modifier]: true })), { type: 'all' });
+    assert.deepEqual(selectionCommand(key('A', { [modifier]: true })), { type: 'all' });
+    for (const flag of ['shiftKey', 'altKey', 'isComposing', 'repeat', 'defaultPrevented']) {
+      assert.equal(selectionCommand(key('a', { [modifier]: true, [flag]: true })), undefined);
+    }
+  }
+  assert.equal(selectionCommand(key('a')), undefined);
+});

@@ -48,6 +48,7 @@ function App() {
   const [zoom, setZoom] = useState(1);
   const previousZoom = useRef(1);
   const [hand, setHand] = useState(false);
+  const [selectionActions, setSelectionActions] = useState<HTMLDivElement | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [viewGesture, setViewGesture] = useState(false);
   const gestureId = useRef<number | null>(null);
@@ -395,7 +396,7 @@ function App() {
             </div>
             {mobile && <button ref={settingsButton} className="settings-toggle" aria-label="Drawing settings" aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>}
           </div>
-          {selecting && replayState === 'idle' && <p className="setting-note" role="status">Shift click to select multiple strokes, then drag to move. Focus the canvas and press Enter to select one. Arrows move 1 unit; Shift moves 10. Escape cancels.</p>}
+          {selecting && replayState === 'idle' && <p className="setting-note" role="status">Shift click or enable Multiple selection to pick strokes. Turn it off to drag the group. Focus the canvas and press Enter to select one. Arrows move 1 unit; Shift moves 10. Escape cancels.</p>}
           <p className="file-message" role="status">{fileMessage}</p>
           {exporting && <div ref={exportProgress} className="export-progress" role="group" aria-label="PNG export progress">
             <span role="status">{exportCancelled ? 'Finishing image processing…' : 'Preparing PNG…'}<strong className="export-task-name">{pngFilename}</strong></span>
@@ -413,6 +414,7 @@ function App() {
               <button onClick={() => engine.current?.stopReplay()}>Stop replay</button>
             </div>
           </div>}
+          {selecting && replayState === 'idle' && <div ref={setSelectionActions} />}
           <div ref={viewport} className={'canvas-viewport' + (hand ? ' hand-view' : '') + (replayState !== 'idle' ? ' replay-view' : '')} tabIndex={0}
             aria-label="Canvas viewport" aria-keyshortcuts={replayState === 'idle' ? undefined : 'Space Escape'} onPointerDownCapture={event => {
               if (selecting && replayState === 'idle') return;
@@ -442,7 +444,7 @@ function App() {
             onLostPointerCapture={event => finishViewGesture(event.pointerId)}>
             <div className={'paper ' + paper} style={{ width: `${zoom * 100}%`, backgroundColor: preferences.paperColor }}>
               <canvas ref={canvas} aria-label="Drawing canvas" onPointerDownCapture={() => { documentRevision.current++; }} />
-              {selecting && replayState === 'idle' && <StrokeSelection strokes={selectionStrokes} busy={setViewGesture}
+              {selecting && replayState === 'idle' && <StrokeSelection actionsTarget={selectionActions} strokes={selectionStrokes} busy={setViewGesture}
                 move={(indices, dx, dy) => engine.current?.moveStrokes(indices, dx, dy)} notify={setFileMessage} />}
               {!counts.strokes && !viewGesture && <div className="paper-hint"><span className="hint-icon"><Icon name="pen" width="26" height="26" /></span><span>Your next idea starts here</span><small>Pick a color. Make your mark.</small></div>}
             </div>

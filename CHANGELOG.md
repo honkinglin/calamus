@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- Add Select all, Clear selection and a modifier-free multiple-selection toggle outside the paper, plus Ctrl/Cmd+A when the selection surface is focused.
+
 - Shift-click toggles multiple strokes; dragging a selected stroke or nudging with arrow keys moves the group as one undoable edit.
 
 - Selection arrow keys no longer scroll during pointer dragging; losing selection focus cancels the uncommitted drag preview while preserving normal Tab navigation.
