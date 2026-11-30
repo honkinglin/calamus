@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- Focused stroke selection supports Enter/Shift+Enter to cycle strokes and arrow keys to move by one logical unit (ten with Shift), preserving selection after nudges and ignoring key repeat.
+
 - Stroke dragging ignores cancellation from unrelated pointers, discards invalid coordinate mappings, and clears busy state when pointer capture fails.
 
 - Add single-stroke selection and drag previews, committing movement as one undoable edit on release. Escape or interrupted pointer gestures discard the preview.

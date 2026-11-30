@@ -1,3 +1,4 @@
+import { selectionCommand, cycleSelection } from './selection-keys';
 import { selectionPoint, ownsSelectionPointer } from './selection-coordinates';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createStrokeGeometry } from '@calamus/core';
@@ -12,6 +13,7 @@ export function StrokeSelection({ strokes, move, notify, busy }: {
 }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const retainSelection = useRef<number | null>(null);
   const root = useRef<SVGSVGElement>(null);
   const drag = useRef<{ id: number; index: number; x: number; y: number } | null>(null);
   const paths = useMemo(() => strokes.map(stroke => createStrokeGeometry(stroke).map(polygon =>
@@ -33,15 +35,37 @@ export function StrokeSelection({ strokes, move, notify, busy }: {
       document.removeEventListener('visibilitychange', hidden);
     };
   }, []);
-  useEffect(() => { cancel(); setSelected(null); }, [strokes]);
+  useEffect(() => {
+    cancel();
+    setSelected(retainSelection.current);
+    retainSelection.current = null;
+  }, [strokes]);
   function point(clientX: number, clientY: number) {
     const bounds = root.current?.getBoundingClientRect();
     return bounds ? selectionPoint(clientX, clientY, bounds) : null;
   }
   return <svg ref={root} className="stroke-selection" viewBox="0 0 1000 700" preserveAspectRatio="none"
-    tabIndex={0} role="group" aria-label="Stroke selection. Drag a stroke to move it. Escape cancels."
+    tabIndex={0} role="group" aria-label={`Stroke selection. ${selected === null ? 'No stroke selected.' : `Stroke ${selected + 1} of ${strokes.length} selected.`} Enter selects next, Shift Enter previous. Arrow keys move, Shift moves ten units. Escape cancels.`}
     onKeyDown={event => {
-      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancel(); setSelected(null); }
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancel(); setSelected(null); return; }
+      if (event.repeat && selectionCommand({ key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey, shiftKey: event.shiftKey, isComposing: event.nativeEvent.isComposing, defaultPrevented: event.defaultPrevented, repeat: false })) {
+        event.preventDefault(); event.stopPropagation(); return;
+      }
+      const command = selectionCommand({ key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey, shiftKey: event.shiftKey, isComposing: event.nativeEvent.isComposing, defaultPrevented: event.defaultPrevented, repeat: event.repeat });
+      if (!command || drag.current) return;
+      event.preventDefault(); event.stopPropagation();
+      if (command.type === 'cycle') {
+        const next = cycleSelection(selected, strokes.length, command.direction);
+        setSelected(next);
+        notify(next === null ? 'No strokes to select.' : `Stroke ${next + 1} of ${strokes.length} selected.`);
+      } else if (selected !== null) {
+        retainSelection.current = selected;
+        try { move(selected, command.dx, command.dy); }
+        catch (error) {
+          retainSelection.current = null;
+          notify(error instanceof Error ? error.message : 'Unable to move stroke.');
+        }
+      }
     }}
     onPointerDown={event => {
       event.stopPropagation(); event.preventDefault();
