@@ -257,6 +257,23 @@ export class Calamus {
     } : stroke));
   }
 
+  /** Append offset copies in document order as one undoable edit. */
+  duplicateStrokes(indices: readonly number[], dx = 16, dy = 16): void {
+    this.assertAlive();
+    if (!Number.isFinite(dx) || !Number.isFinite(dy)) throw new RangeError('Stroke offsets must be finite.');
+    const selected = new Set(indices);
+    for (const index of selected) {
+      if (!Number.isInteger(index) || index < 0 || index >= this.strokes.length) throw new RangeError('Stroke index is out of range.');
+    }
+    if (!selected.size) return;
+    const copies = this.strokes.filter((_, index) => selected.has(index)).map(stroke => ({
+      brush: stroke.brush,
+      points: stroke.points.map(point => ({ ...point, x: point.x + dx, y: point.y + dy })),
+    }));
+    // Shared validation enforces total stroke/point budgets and coordinate limits before editing.
+    this.setStrokes([...this.strokes, ...copies]);
+  }
+
   /** Remove committed strokes as one undoable edit, preserving survivor order. */
   removeStrokes(indices: readonly number[]): void {
     this.assertAlive();

@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- Duplicate selected strokes as an offset group and select the new copies for further editing.
+
 - Delete selected strokes through the selection toolbar or Delete/Backspace while the selection surface is focused; group deletion is undoable.
 
 - Successful pointer moves retain the selected stroke group for further adjustments; undo still clears the selection.
@@ -57,6 +59,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 - PNG, SVG and JSON downloads use the current drawing name with portable filename sanitization, Unicode support and a bounded UTF-8 length. PNG captures the name before asynchronous rendering.
 
 ### SDK
+
+- Add `Calamus.duplicateStrokes(indices, dx, dy)` for validated, undoable group duplication in document order.
 
 - Add `Calamus.removeStrokes(indices)` with atomic index validation and a single undo entry for grouped deletion.
 

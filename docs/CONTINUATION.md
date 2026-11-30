@@ -11,6 +11,8 @@
 
 ## 已有能力
 
+- 最新新增 SDK duplicateStrokes 与网页 Duplicate selected，默认偏移 16/16 并选中新副本；145 项测试、Web 构建和包消费检查通过，浏览器复制链路待验收。
+
 - 最新整组删除浏览器通过：按钮和 Backspace 删除 8 笔、Cmd+Z 一次恢复、焦点回选取层；搜索输入 Backspace 不影响选区。原作品未改，副本已恢复。独立 Delete 键/窄屏/触控仍待测；本轮仅更新验收文档。
 
 - 最新新增 SDK removeStrokes 与网页 Delete selected/Delete/Backspace 整组删除，145 项测试、Web 构建及包消费检查通过。浏览器删除/撤销、焦点与输入框隔离待验收。

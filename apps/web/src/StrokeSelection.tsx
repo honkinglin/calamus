@@ -9,10 +9,11 @@ import { createStrokeGeometry } from '@calamus/core';
 import type { Stroke } from '@calamus/core';
 
 /** SVG hit regions follow the same filled geometry as the canvas renderer. */
-export function StrokeSelection({ strokes, move, remove, notify, busy, actionsTarget }: {
+export function StrokeSelection({ strokes, move, remove, duplicate, notify, busy, actionsTarget }: {
   strokes: Stroke[];
   actionsTarget: HTMLDivElement | null;
   busy: (value: boolean) => void;
+  duplicate: (indices: number[]) => void;
   remove: (indices: number[]) => void;
   move: (indices: number[], dx: number, dy: number) => void;
   notify: (message: string) => void;
@@ -66,6 +67,16 @@ export function StrokeSelection({ strokes, move, remove, notify, busy, actionsTa
     <span role="status">{selected.length} selected</span>
     <button disabled={!strokes.length} onClick={() => { cancel(); setSelected(strokes.map((_, index) => index)); root.current?.focus({ preventScroll: true }); }}>Select all</button>
     <button disabled={!selected.length} onClick={() => { cancel(); setSelected([]); root.current?.focus({ preventScroll: true }); }}>Clear selection</button>
+    <button disabled={!selected.length} onClick={() => {
+      if (drag.current) return;
+      retainSelection.current = selected.map((_, index) => strokes.length + index);
+      try { duplicate(selected); }
+      catch (error) {
+        retainSelection.current = null;
+        notify(error instanceof Error ? error.message : 'Unable to duplicate strokes.');
+      }
+      root.current?.focus({ preventScroll: true });
+    }}>Duplicate selected</button>
     <button disabled={!selected.length} onClick={removeSelected}>Delete selected</button>
     <button aria-pressed={additive} onClick={() => { cancel(); setAdditive(value => !value); }}>Multiple selection</button>
   </div>, actionsTarget)}<svg ref={root} className="stroke-selection" viewBox="0 0 1000 700" preserveAspectRatio="none"

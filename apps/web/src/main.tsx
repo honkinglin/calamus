@@ -445,6 +445,7 @@ function App() {
             <div className={'paper ' + paper} style={{ width: `${zoom * 100}%`, backgroundColor: preferences.paperColor }}>
               <canvas ref={canvas} aria-label="Drawing canvas" onPointerDownCapture={() => { documentRevision.current++; }} />
               {selecting && replayState === 'idle' && <StrokeSelection actionsTarget={selectionActions} strokes={selectionStrokes} busy={setViewGesture}
+                duplicate={indices => engine.current?.duplicateStrokes(indices)}
                 remove={indices => engine.current?.removeStrokes(indices)}
                 move={(indices, dx, dy) => engine.current?.moveStrokes(indices, dx, dy)} notify={setFileMessage} />}
               {!counts.strokes && !viewGesture && <div className="paper-hint"><span className="hint-icon"><Icon name="pen" width="26" height="26" /></span><span>Your next idea starts here</span><small>Pick a color. Make your mark.</small></div>}

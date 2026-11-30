@@ -365,7 +365,26 @@ test('committed geometry is cached, DPR invalidates it and destroy removes obser
     assert.equal(groupEngine.getStrokes().length, 0);
     groupEngine.undo();
     assert.equal(groupEngine.exportJSON(), survivor);
+    const duplicationBefore = groupEngine.exportJSON();
+    const duplicationUndo = groupEngine.state.undo;
+    groupEngine.duplicateStrokes([0, 0]);
+    assert.deepEqual(groupEngine.getStrokes().map(stroke => stroke.points[0].x), [20, 36]);
+    assert.equal(groupEngine.state.undo, duplicationUndo + 1);
+    groupEngine.undo();
+    assert.equal(groupEngine.exportJSON(), duplicationBefore);
+    groupEngine.redo();
+    groupEngine.duplicateStrokes([1, 0], 1, -2);
+    assert.deepEqual(groupEngine.getStrokes().map(stroke => stroke.points[0].x), [20, 36, 21, 37]);
+    const duplicateState = groupEngine.state;
+    const duplicateJSON = groupEngine.exportJSON();
+    groupEngine.duplicateStrokes([]);
+    for (const [indices, dx, dy] of [[[4], 1, 1], [[0], Infinity, 0], [[0], 0, NaN], [[0], 2_000_000, 0]]) {
+      assert.throws(() => groupEngine.duplicateStrokes(indices, dx, dy));
+      assert.equal(groupEngine.exportJSON(), duplicateJSON);
+      assert.deepEqual(groupEngine.state, duplicateState);
+    }
     groupEngine.destroy();
+    assert.throws(() => groupEngine.duplicateStrokes([]), /destroyed/);
     assert.throws(() => groupEngine.removeStrokes([]), /destroyed/);
     const exportedCanvas = new Surface();
     surface.ownerDocument.createElement = () => exportedCanvas;
@@ -444,6 +463,11 @@ test('committed geometry is cached, DPR invalidates it and destroy removes obser
     }));
     const dot = { brush: { color: '#000', size: 1 }, points: [{ x: 20, y: 20, time: 0, pressure: null }] };
     capacityEngine.setStrokes(Array.from({ length: 10000 }, () => dot));
+    const atCapacity = capacityEngine.exportJSON();
+    const capacityState = capacityEngine.state;
+    assert.throws(() => capacityEngine.duplicateStrokes([0]), /stroke count/);
+    assert.equal(capacityEngine.exportJSON(), atCapacity);
+    assert.deepEqual(capacityEngine.state, capacityState);
     assert.equal(capacityEngine.pointCount, 10000);
     capacityInput('pointerdown');
     assert.equal(limits.at(-1), 'strokes');

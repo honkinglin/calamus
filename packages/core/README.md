@@ -62,6 +62,8 @@ PNG encoding rejects on failure or after a 30-second wait. Temporary export canv
 
 `removeStrokes(indices)` removes committed strokes as one undoable edit, preserving the order and data of surviving strokes. Indices refer to the current document, duplicates are ignored, and an empty selection is a no-op. Invalid indices are rejected before editing. Call `undo()` to restore the group; deletion uses the same replay-stop and edit lifecycle as `setStrokes()`.
 
+`duplicateStrokes(indices, dx = 16, dy = 16)` appends independent copies in their original document order and creates one undo entry. The default offset separates the copies visually. Duplicate indices are ignored; invalid indices, offsets, coordinates or total document budgets reject the entire edit. Use `undo()` to remove the copies together.
+
 ## Replay and lifecycle
 
 Create one engine per mounted canvas. The helper below loads a saved document, reports playback state, and returns controls for your own buttons:
