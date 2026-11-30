@@ -333,6 +333,19 @@ test('committed geometry is cached, DPR invalidates it and destroy removes obser
     }
     engine.undo();
     assert.equal(engine.exportJSON(), beforeMoveJSON);
+    const groupEngine = new Calamus(new Surface());
+    const groupStrokes = [0, 20, 40].map(x => ({ brush: { color: '#000', size: 5 }, points: [{ x, y: 10, time: 0, pressure: 0.5 }] }));
+    groupEngine.setStrokes(groupStrokes);
+    const groupHistory = groupEngine.state.undo;
+    groupEngine.moveStrokes([0, 2, 0], 7, -3);
+    assert.deepEqual(groupEngine.getStrokes().map(stroke => stroke.points[0].x), [7, 20, 47]);
+    assert.deepEqual(groupEngine.getStrokes().map(stroke => stroke.points[0].y), [7, 10, 7]);
+    assert.equal(groupEngine.state.undo, groupHistory + 1, 'group movement is one history entry');
+    groupEngine.undo();
+    assert.deepEqual(groupEngine.getStrokes().map(stroke => stroke.points), groupStrokes.map(stroke => stroke.points));
+    groupEngine.redo();
+    assert.deepEqual(groupEngine.getStrokes().map(stroke => stroke.points[0].x), [7, 20, 47]);
+    groupEngine.destroy();
     const exportedCanvas = new Surface();
     surface.ownerDocument.createElement = () => exportedCanvas;
     let encodedSize;

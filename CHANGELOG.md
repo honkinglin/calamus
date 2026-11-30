@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- Shift-click toggles multiple strokes; dragging a selected stroke or nudging with arrow keys moves the group as one undoable edit.
+
 - Selection arrow keys no longer scroll during pointer dragging; losing selection focus cancels the uncommitted drag preview while preserving normal Tab navigation.
 
 - Selection announcements now follow the live selection state, clearing stale selected-stroke messages after undo or deselection.

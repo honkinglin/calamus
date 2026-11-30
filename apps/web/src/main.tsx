@@ -395,7 +395,7 @@ function App() {
             </div>
             {mobile && <button ref={settingsButton} className="settings-toggle" aria-label="Drawing settings" aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>}
           </div>
-          {selecting && replayState === 'idle' && <p className="setting-note" role="status">Drag a stroke, or focus the canvas and press Enter to select. Arrows move 1 unit; Shift moves 10. Escape cancels.</p>}
+          {selecting && replayState === 'idle' && <p className="setting-note" role="status">Shift click to select multiple strokes, then drag to move. Focus the canvas and press Enter to select one. Arrows move 1 unit; Shift moves 10. Escape cancels.</p>}
           <p className="file-message" role="status">{fileMessage}</p>
           {exporting && <div ref={exportProgress} className="export-progress" role="group" aria-label="PNG export progress">
             <span role="status">{exportCancelled ? 'Finishing image processing…' : 'Preparing PNG…'}<strong className="export-task-name">{pngFilename}</strong></span>
@@ -443,7 +443,7 @@ function App() {
             <div className={'paper ' + paper} style={{ width: `${zoom * 100}%`, backgroundColor: preferences.paperColor }}>
               <canvas ref={canvas} aria-label="Drawing canvas" onPointerDownCapture={() => { documentRevision.current++; }} />
               {selecting && replayState === 'idle' && <StrokeSelection strokes={selectionStrokes} busy={setViewGesture}
-                move={(index, dx, dy) => engine.current?.moveStrokes([index], dx, dy)} notify={setFileMessage} />}
+                move={(indices, dx, dy) => engine.current?.moveStrokes(indices, dx, dy)} notify={setFileMessage} />}
               {!counts.strokes && !viewGesture && <div className="paper-hint"><span className="hint-icon"><Icon name="pen" width="26" height="26" /></span><span>Your next idea starts here</span><small>Pick a color. Make your mark.</small></div>}
             </div>
           </div>

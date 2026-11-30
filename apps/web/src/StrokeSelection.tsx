@@ -1,3 +1,4 @@
+import { selectStroke, selectionLabel } from './selection-set';
 import { consumeSelectionCommand, cycleSelection } from './selection-keys';
 import { selectionPoint, ownsSelectionPointer } from './selection-coordinates';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -8,14 +9,14 @@ import type { Stroke } from '@calamus/core';
 export function StrokeSelection({ strokes, move, notify, busy }: {
   strokes: Stroke[];
   busy: (value: boolean) => void;
-  move: (index: number, dx: number, dy: number) => void;
+  move: (indices: number[], dx: number, dy: number) => void;
   notify: (message: string) => void;
 }) {
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number[]>([]);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const retainSelection = useRef<number | null>(null);
+  const retainSelection = useRef<number[] | null>(null);
   const root = useRef<SVGSVGElement>(null);
-  const drag = useRef<{ id: number; index: number; x: number; y: number } | null>(null);
+  const drag = useRef<{ id: number; indices: number[]; x: number; y: number } | null>(null);
   const paths = useMemo(() => strokes.map(stroke => createStrokeGeometry(stroke).map(polygon =>
     polygon.map((point, index) => `${index ? 'L' : 'M'}${point.x} ${point.y}`).join(' ') + 'Z').join(' ')), [strokes]);
   function cancel() {
@@ -37,18 +38,18 @@ export function StrokeSelection({ strokes, move, notify, busy }: {
   }, []);
   useEffect(() => {
     cancel();
-    setSelected(retainSelection.current);
+    setSelected(retainSelection.current ?? []);
     retainSelection.current = null;
   }, [strokes]);
   function point(clientX: number, clientY: number) {
     const bounds = root.current?.getBoundingClientRect();
     return bounds ? selectionPoint(clientX, clientY, bounds) : null;
   }
-  return <><span className="sr-only" role="status">{selected === null ? 'No stroke selected.' : `Stroke ${selected + 1} of ${strokes.length} selected.`}</span><svg ref={root} className="stroke-selection" viewBox="0 0 1000 700" preserveAspectRatio="none"
-    tabIndex={0} role="group" aria-label={`Stroke selection. ${selected === null ? 'No stroke selected.' : `Stroke ${selected + 1} of ${strokes.length} selected.`} Enter selects next, Shift Enter previous. Arrow keys move, Shift moves ten units. Escape cancels.`}
+  return <><span className="sr-only" role="status">{selectionLabel(selected, strokes.length)}</span><svg ref={root} className="stroke-selection" viewBox="0 0 1000 700" preserveAspectRatio="none"
+    tabIndex={0} role="group" aria-label={`Stroke selection. ${selectionLabel(selected, strokes.length)} Shift click toggles strokes. Enter selects next, Shift Enter previous. Arrow keys move, Shift moves ten units. Escape cancels.`}
     onBlur={cancel}
     onKeyDown={event => {
-      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancel(); setSelected(null); return; }
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancel(); setSelected([]); return; }
       const command = consumeSelectionCommand({
         key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey,
         altKey: event.altKey, shiftKey: event.shiftKey,
@@ -59,10 +60,10 @@ export function StrokeSelection({ strokes, move, notify, busy }: {
       }, drag.current !== null);
       if (!command) return;
       if (command.type === 'cycle') {
-        const next = cycleSelection(selected, strokes.length, command.direction);
-        setSelected(next);
+        const next = cycleSelection(selected.at(-1) ?? null, strokes.length, command.direction);
+        setSelected(next === null ? [] : [next]);
 
-      } else if (selected !== null) {
+      } else if (selected.length > 0) {
         retainSelection.current = selected;
         try { move(selected, command.dx, command.dy); }
         catch (error) {
@@ -76,13 +77,15 @@ export function StrokeSelection({ strokes, move, notify, busy }: {
       if (!event.isPrimary || event.button !== 0 || drag.current) return;
       event.currentTarget.focus({ preventScroll: true });
       const index = (event.target as SVGElement).getAttribute('data-stroke');
-      if (index === null) { setSelected(null); return; }
+      if (index === null) { setSelected([]); return; }
       const origin = point(event.clientX, event.clientY);
       if (!origin) return;
       const selectedIndex = Number(index);
-      setSelected(selectedIndex);
+      const indices = selectStroke(selected, selectedIndex, event.shiftKey);
+      setSelected(indices);
+      if (event.shiftKey) return;
       busy(true);
-      drag.current = { id: event.pointerId, index: selectedIndex, ...origin };
+      drag.current = { id: event.pointerId, indices, ...origin };
       try { event.currentTarget.setPointerCapture(event.pointerId); }
       catch { cancel(); }
     }}
@@ -99,7 +102,7 @@ export function StrokeSelection({ strokes, move, notify, busy }: {
       const current = point(event.clientX, event.clientY);
       cancel();
       if (!current) return;
-      try { move(start.index, current.x - start.x, current.y - start.y); }
+      try { move(start.indices, current.x - start.x, current.y - start.y); }
       catch (error) { notify(error instanceof Error ? error.message : 'Unable to move stroke.'); }
     }} onPointerCancel={event => {
       if (ownsSelectionPointer(drag.current, event.pointerId)) cancel();
@@ -107,8 +110,8 @@ export function StrokeSelection({ strokes, move, notify, busy }: {
       if (ownsSelectionPointer(drag.current, event.pointerId)) cancel();
     }}>
     {paths.map((path, index) => <path key={index} data-stroke={index} d={path}
-      fill={selected === index ? 'rgba(71, 124, 108, 0.22)' : 'transparent'}
-      stroke={selected === index ? '#477c6c' : 'none'} strokeWidth={2} vectorEffect="non-scaling-stroke"
-      transform={selected === index ? `translate(${offset.x} ${offset.y})` : undefined} />)}
+      fill={selected.includes(index) ? 'rgba(71, 124, 108, 0.22)' : 'transparent'}
+      stroke={selected.includes(index) ? '#477c6c' : 'none'} strokeWidth={2} vectorEffect="non-scaling-stroke"
+      transform={selected.includes(index) ? `translate(${offset.x} ${offset.y})` : undefined} />)}
   </svg></>;
 }
