@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- Retained selections are tied to the exact committed document revision, preventing stale indices from carrying into later edits.
+
 - Duplicate selected strokes as an offset group and select the new copies for further editing.
 
 - Delete selected strokes through the selection toolbar or Delete/Backspace while the selection surface is focused; group deletion is undoable.

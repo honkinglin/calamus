@@ -1,3 +1,5 @@
+import { retainedSelection } from './selection-retention';
+import type { PendingSelection } from './selection-retention';
 import { selectionBox, enclosedStrokes, geometryBounds } from './selection-box';
 import type { SelectionBox } from './selection-box';
 import { createPortal } from 'react-dom';
@@ -9,20 +11,21 @@ import { createStrokeGeometry } from '@calamus/core';
 import type { Stroke } from '@calamus/core';
 
 /** SVG hit regions follow the same filled geometry as the canvas renderer. */
-export function StrokeSelection({ strokes, move, remove, duplicate, notify, busy, actionsTarget }: {
+export function StrokeSelection({ strokes, revision, move, remove, duplicate, notify, busy, actionsTarget }: {
   strokes: Stroke[];
+  revision: number;
   actionsTarget: HTMLDivElement | null;
   busy: (value: boolean) => void;
-  duplicate: (indices: number[]) => void;
+  duplicate: (indices: number[]) => number | null;
   remove: (indices: number[]) => void;
-  move: (indices: number[], dx: number, dy: number) => void;
+  move: (indices: number[], dx: number, dy: number) => number | null;
   notify: (message: string) => void;
 }) {
   const [selected, setSelected] = useState<number[]>([]);
   const [additive, setAdditive] = useState(false);
   const [marquee, setMarquee] = useState<SelectionBox | null>(null);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const retainSelection = useRef<number[] | null>(null);
+  const retainSelection = useRef<PendingSelection | null>(null);
   const root = useRef<SVGSVGElement>(null);
   const drag = useRef<{ id: number; box: boolean; indices: number[]; x: number; y: number } | null>(null);
   const geometry = useMemo(() => strokes.map(createStrokeGeometry), [strokes]);
@@ -49,9 +52,9 @@ export function StrokeSelection({ strokes, move, remove, duplicate, notify, busy
   }, []);
   useEffect(() => {
     cancel();
-    setSelected(retainSelection.current ?? []);
+    setSelected(retainedSelection(retainSelection.current, revision, strokes.length));
     retainSelection.current = null;
-  }, [strokes]);
+  }, [strokes, revision]);
   function removeSelected() {
     if (!selected.length || drag.current) return;
     retainSelection.current = null;
@@ -69,8 +72,11 @@ export function StrokeSelection({ strokes, move, remove, duplicate, notify, busy
     <button disabled={!selected.length} onClick={() => { cancel(); setSelected([]); root.current?.focus({ preventScroll: true }); }}>Clear selection</button>
     <button disabled={!selected.length} onClick={() => {
       if (drag.current) return;
-      retainSelection.current = selected.map((_, index) => strokes.length + index);
-      try { duplicate(selected); }
+      retainSelection.current = null;
+      try {
+        const edited = duplicate(selected);
+        if (edited !== null) retainSelection.current = { revision: edited, indices: selected.map((_, index) => strokes.length + index) };
+      }
       catch (error) {
         retainSelection.current = null;
         notify(error instanceof Error ? error.message : 'Unable to duplicate strokes.');
@@ -102,8 +108,11 @@ export function StrokeSelection({ strokes, move, remove, duplicate, notify, busy
         setSelected(next === null ? [] : [next]);
 
       } else if (selected.length > 0) {
-        retainSelection.current = selected;
-        try { move(selected, command.dx, command.dy); }
+        retainSelection.current = null;
+        try {
+          const edited = move(selected, command.dx, command.dy);
+          if (edited !== null) retainSelection.current = { revision: edited, indices: selected };
+        }
         catch (error) {
           retainSelection.current = null;
           notify(error instanceof Error ? error.message : 'Unable to move stroke.');
@@ -154,8 +163,11 @@ export function StrokeSelection({ strokes, move, remove, duplicate, notify, busy
       }
       const dx = current.x - start.x, dy = current.y - start.y;
       if (dx === 0 && dy === 0) return;
-      retainSelection.current = start.indices;
-      try { move(start.indices, dx, dy); }
+      retainSelection.current = null;
+      try {
+        const edited = move(start.indices, dx, dy);
+        if (edited !== null) retainSelection.current = { revision: edited, indices: start.indices };
+      }
       catch (error) {
         retainSelection.current = null;
         notify(error instanceof Error ? error.message : 'Unable to move stroke.');
