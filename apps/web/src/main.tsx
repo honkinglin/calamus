@@ -51,6 +51,7 @@ function App() {
   const previousZoom = useRef(1);
   const [hand, setHand] = useState(false);
   const [selectionActions, setSelectionActions] = useState<HTMLDivElement | null>(null);
+  const [constrainShapes, setConstrainShapes] = useState(false);
   const [shapeTool, setShapeTool] = useState<ShapeKind | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [viewGesture, setViewGesture] = useState(false);
@@ -411,8 +412,10 @@ function App() {
           <div className="shape-tools" role="group" aria-label="Shape tools">
             {(['line', 'rectangle', 'ellipse'] as const).map(kind => <button key={kind} disabled={viewGesture || replayState !== 'idle'} aria-pressed={shapeTool === kind}
               onClick={() => { setSelecting(false); setHand(false); setShapeTool(current => current === kind ? null : kind); }}>{kind[0].toUpperCase() + kind.slice(1)}</button>)}
+            {shapeTool && <button aria-pressed={constrainShapes} disabled={viewGesture || replayState !== 'idle'}
+              title="Draw squares, circles and lines at 45° angles" onClick={() => setConstrainShapes(value => !value)}>Constrain shapes</button>}
           </div>
-          {shapeTool && replayState === 'idle' && <p className="setting-note">Drag to draw a {shapeTool}. Hold Shift for a square, circle or 45° line. Escape cancels. Uses the current color and width.</p>}
+          {shapeTool && replayState === 'idle' && <p className="setting-note">Drag to draw a {shapeTool}. Hold Shift or enable Constrain shapes for a square, circle or 45° line. Escape cancels. Uses the current color and width.</p>}
           <p className="file-message" role="status">{fileMessage}</p>
           {exporting && <div ref={exportProgress} className="export-progress" role="group" aria-label="PNG export progress">
             <span role="status">{exportCancelled ? 'Finishing image processing…' : 'Preparing PNG…'}<strong className="export-task-name">{pngFilename}</strong></span>
@@ -460,7 +463,7 @@ function App() {
             onLostPointerCapture={event => finishViewGesture(event.pointerId)}>
             <div className={'paper ' + paper} style={{ width: `${zoom * 100}%`, backgroundColor: preferences.paperColor }}>
               <canvas ref={canvas} aria-label="Drawing canvas" onPointerDownCapture={() => { documentRevision.current++; }} />
-              {shapeTool && replayState === 'idle' && <ShapeDrawing key={shapeTool} revision={documentRevision.current} kind={shapeTool}
+              {shapeTool && replayState === 'idle' && <ShapeDrawing key={shapeTool} revision={documentRevision.current} kind={shapeTool} constrained={constrainShapes}
                 brush={{ color: brushColor(color, brushMode), size }} busy={setViewGesture} notify={setFileMessage}
                 commit={stroke => { const board = engine.current; if (board) board.setStrokes([...board.getStrokes(), stroke]); }} />}
               {selecting && replayState === 'idle' && <StrokeSelection revision={documentRevision.current} actionsTarget={selectionActions} strokes={selectionStrokes} busy={setViewGesture}

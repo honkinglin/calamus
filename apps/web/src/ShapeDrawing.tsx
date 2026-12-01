@@ -4,8 +4,9 @@ import { createStrokeGeometry } from '@calamus/core';
 import type { Brush, ShapeKind, ShapePoint, Stroke } from '@calamus/core';
 import { selectionPoint } from './selection-coordinates';
 
-export function ShapeDrawing({ kind, brush, commit, busy, notify, revision }: {
+export function ShapeDrawing({ kind, brush, commit, busy, notify, revision, constrained }: {
   revision: number;
+  constrained: boolean;
   kind: ShapeKind; brush: Brush; commit: (stroke: Stroke) => void;
   busy: (value: boolean) => void; notify: (message: string) => void;
 }) {
@@ -43,7 +44,7 @@ export function ShapeDrawing({ kind, brush, commit, busy, notify, revision }: {
     } catch (error) { cancel(); notify(error instanceof Error ? error.message : 'Unable to preview shape.'); }
   }
   return <svg ref={root} className="shape-drawing" viewBox="0 0 1000 700" preserveAspectRatio="none" tabIndex={0}
-    role="group" aria-label={`Draw ${kind}. Drag to draw. Hold Shift to constrain proportions or angle. Escape cancels.`} onBlur={cancel}
+    role="group" aria-label={`Draw ${kind}. Drag to draw. ${constrained ? 'Shape constraint enabled.' : 'Hold Shift to constrain proportions or angle.'} Escape cancels.`} onBlur={cancel}
     onKeyDown={event => {
       if (event.key === 'Shift' && lastPoint.current) updatePreview(lastPoint.current, true);
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancel(); }
@@ -56,7 +57,7 @@ export function ShapeDrawing({ kind, brush, commit, busy, notify, revision }: {
       if (!start) return;
       event.currentTarget.focus({ preventScroll: true });
       lastPoint.current = start;
-      gesture.current.begin(event.pointerId, kind, start, brush, revision);
+      gesture.current.begin(event.pointerId, kind, start, brush, revision, constrained);
       busy(true);
       try { event.currentTarget.setPointerCapture(event.pointerId); } catch { cancel(); }
     }}

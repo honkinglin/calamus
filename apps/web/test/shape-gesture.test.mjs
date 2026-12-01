@@ -33,3 +33,20 @@ test('degenerate, missing and invalid endpoints never leave an active finishing 
     g.begin(1,kind,start,brush,5);assert.throws(()=>g.finish(1,{x:Infinity,y:50},5));assert.equal(g.pointerId,null);
   }
 });
+
+test('persistent constraints apply without Shift and survive modifier release', () => {
+  for (const kind of ['line', 'rectangle', 'ellipse']) {
+    const locked = createShapeGesture();
+    const shifted = createShapeGesture();
+    const end = { x: 90, y: 50 };
+    locked.begin(1, kind, start, brush, 5, true);
+    shifted.begin(1, kind, start, brush, 5);
+    const expected = shifted.preview(1, end, 5, true);
+    assert.deepEqual(locked.preview(1, end, 5), expected);
+    assert.deepEqual(locked.preview(1, end, 5, true), expected);
+    assert.deepEqual(locked.preview(1, end, 5, false), expected);
+    assert.deepEqual(locked.finish(1, end, 5), expected);
+    locked.begin(2, kind, start, brush, 5, false);
+    assert.deepEqual(locked.finish(2, end, 5), shifted.finish(1, end, 5));
+  }
+});
