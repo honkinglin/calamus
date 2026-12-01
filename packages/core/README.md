@@ -64,6 +64,18 @@ PNG encoding rejects on failure or after a 30-second wait. Temporary export canv
 
 `duplicateStrokes(indices, dx = 16, dy = 16)` appends independent copies in their original document order and creates one undo entry. The default offset separates the copies visually. Duplicate indices are ignored; invalid indices, offsets, coordinates or total document budgets reject the entire edit. Use `undo()` to remove the copies together.
 
+## Shape strokes
+
+`createShapeStroke(kind, start, end, brush)` creates a line, rectangle or ellipse as a regular schema-v1 stroke. Add it with `setStrokes([...drawing.getStrokes(), shape])` to create one undoable edit. Shapes preserve color/size while disabling freehand smoothing, stabilization and velocity width. Ellipses use 128 straight segments; these are stroke outlines, not parameterized editable shapes or filled objects. Degenerate dimensions and invalid coordinates are rejected.
+
+```ts
+import { createShapeStroke } from '@calamus/core';
+const rectangle = createShapeStroke('rectangle', { x: 20, y: 30 }, { x: 200, y: 120 }, {
+  color: '#477c6c', size: 4,
+});
+console.log(rectangle.points.length); // 5, including the closing point
+```
+
 ## Replay and lifecycle
 
 Create one engine per mounted canvas. The helper below loads a saved document, reports playback state, and returns controls for your own buttons:

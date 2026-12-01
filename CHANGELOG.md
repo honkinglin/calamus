@@ -62,6 +62,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### SDK
 
+- Add `createShapeStroke` for line, rectangle and polygon-approximated ellipse outlines compatible with existing stroke documents and exports.
+
 - Reject stroke duplication that exceeds document budgets before copying point data, avoiding unnecessary allocations on failed requests.
 
 - Add `Calamus.duplicateStrokes(indices, dx, dy)` for validated, undoable group duplication in document order.

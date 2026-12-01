@@ -36,3 +36,6 @@ export type { CalamusDocument } from './document.js';
 export { createSVG } from './export.js';
 
 export type { CropOptions } from './bounds.js';
+
+export { createShapeStroke } from './shapes.js';
+export type { ShapeKind, ShapePoint } from './shapes.js';
