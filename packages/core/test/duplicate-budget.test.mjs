@@ -26,3 +26,26 @@ test('duplication rejects the stroke budget before accessing point data', () => 
   const engine = fixture(Array(10000).fill(stroke), 10000);
   assert.throws(() => engine.duplicateStrokes([0]), /stroke count/);
 });
+
+test('duplication accepts exactly 250000 points and counts duplicate indices only once', async () => {
+  const { validateDocument } = await import('../dist/document.js');
+  const stroke = { brush: { color: '#000', size: 1 }, points: Array.from({ length: 125000 }, (_, time) => ({ x: time % 1000, y: 0, pressure: null, time })) };
+  const engine = fixture([stroke], 125000);
+  let validated;
+  engine.setStrokes = strokes => { validated = validateDocument({ schemaVersion: 1, width: 1000, height: 700, strokes }); };
+  engine.duplicateStrokes([0, 0], 0, 0);
+  assert.equal(validated.strokes.reduce((sum, item) => sum + item.points.length, 0), 250000);
+  assert.deepEqual(validated.strokes[1].points.at(-1), stroke.points.at(-1));
+  assert.notEqual(validated.strokes[0].points[0], validated.strokes[1].points[0]);
+});
+
+test('duplication accepts exactly 10000 strokes through shared document validation', async () => {
+  const { validateDocument } = await import('../dist/document.js');
+  const stroke = { brush: { color: '#000', size: 1 }, points: [{ x: 1, y: 2, pressure: 0.5, time: 0 }] };
+  const engine = fixture(Array(9999).fill(stroke), 9999);
+  let validated;
+  engine.setStrokes = strokes => { validated = validateDocument({ schemaVersion: 1, width: 1000, height: 700, strokes }); };
+  engine.duplicateStrokes([9998, 9998]);
+  assert.equal(validated.strokes.length, 10000);
+  assert.deepEqual(validated.strokes.at(-1).points[0], { x: 17, y: 18, pressure: 0.5, time: 0 });
+});

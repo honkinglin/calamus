@@ -390,6 +390,11 @@ test('committed geometry is cached, DPR invalidates it and destroy removes obser
       assert.equal(groupEngine.exportJSON(), duplicateJSON);
       assert.deepEqual(groupEngine.state, duplicateState);
     }
+    assert.ok(groupEngine.state.redo > 0, 'failed duplication leaves an existing redo branch');
+    groupEngine.redo();
+    assert.deepEqual(groupEngine.getStrokes().map(stroke => stroke.points[0].x), [20, 36, 26, 37]);
+    groupEngine.undo();
+    assert.equal(groupEngine.exportJSON(), duplicateJSON);
     groupEngine.destroy();
     assert.throws(() => groupEngine.duplicateStrokes([]), /destroyed/);
     assert.throws(() => groupEngine.removeStrokes([]), /destroyed/);
