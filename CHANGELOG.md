@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- Add line, rectangle and ellipse drawing tools with geometry previews, one-stroke commits, undo support and interruption cleanup.
+
 - Retained selections are tied to the exact committed document revision, preventing stale indices from carrying into later edits.
 
 - Duplicate selected strokes as an offset group and select the new copies for further editing.

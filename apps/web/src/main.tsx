@@ -1,3 +1,5 @@
+import { ShapeDrawing } from './ShapeDrawing';
+import type { ShapeKind } from '@calamus/core';
 import { StrokeSelection } from './StrokeSelection';
 import { createExportController } from './export-controller';
 import { downloadBlob } from './download';
@@ -49,6 +51,7 @@ function App() {
   const previousZoom = useRef(1);
   const [hand, setHand] = useState(false);
   const [selectionActions, setSelectionActions] = useState<HTMLDivElement | null>(null);
+  const [shapeTool, setShapeTool] = useState<ShapeKind | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [viewGesture, setViewGesture] = useState(false);
   const gestureId = useRef<number | null>(null);
@@ -315,7 +318,7 @@ function App() {
       if (command === 'save') { exportFile('JSON'); return; }
       if (command === 'undo' || command === 'redo') { step(command === 'redo'); return; }
       if (gestureId.current !== null || (replayState !== 'idle' && (command === 'pen' || command === 'eraser'))) return;
-      setSelecting(false);
+      setShapeTool(null); setSelecting(false);
       setHand(command === 'hand');
       if (command !== 'hand') setTool(command);
 
@@ -392,10 +395,10 @@ function App() {
           </div>
           <div className="toolbar-row">
             <div className="tool-dock" role="group" aria-label="Drawing tools">
-              <button title="Pen (B)" aria-label="Pen" aria-keyshortcuts="B" disabled={viewGesture || replayState !== 'idle'} aria-pressed={!selecting && !hand && tool === 'pen'} onClick={() => { setSelecting(false); setHand(false); setTool('pen'); }}><Icon name="pen" /><kbd>B</kbd></button>
-              <button title="Eraser (E)" aria-label="Eraser" aria-keyshortcuts="E" disabled={viewGesture || replayState !== 'idle'} aria-pressed={!selecting && !hand && tool === 'eraser'} onClick={() => { setSelecting(false); setHand(false); setTool('eraser'); }}><Icon name="eraser" /><kbd>E</kbd></button>
-              <button disabled={viewGesture} aria-pressed={hand} aria-keyshortcuts="H" title="Pan view (H)" aria-label="Hand" onClick={() => { setSelecting(false); setHand(value => !value); }}><Icon name="hand" /><kbd>H</kbd></button>
-              <button aria-label="Select and move stroke" title="Select and move stroke" aria-pressed={selecting} disabled={viewGesture || replayState !== 'idle'} onClick={() => { setHand(false); setSelecting(value => !value); }}><Icon name="fit" /></button>
+              <button title="Pen (B)" aria-label="Pen" aria-keyshortcuts="B" disabled={viewGesture || replayState !== 'idle'} aria-pressed={!shapeTool && !selecting && !hand && tool === 'pen'} onClick={() => { setShapeTool(null); setSelecting(false); setHand(false); setTool('pen'); }}><Icon name="pen" /><kbd>B</kbd></button>
+              <button title="Eraser (E)" aria-label="Eraser" aria-keyshortcuts="E" disabled={viewGesture || replayState !== 'idle'} aria-pressed={!shapeTool && !selecting && !hand && tool === 'eraser'} onClick={() => { setShapeTool(null); setSelecting(false); setHand(false); setTool('eraser'); }}><Icon name="eraser" /><kbd>E</kbd></button>
+              <button disabled={viewGesture} aria-pressed={hand} aria-keyshortcuts="H" title="Pan view (H)" aria-label="Hand" onClick={() => { setShapeTool(null); setSelecting(false); setHand(value => !value); }}><Icon name="hand" /><kbd>H</kbd></button>
+              <button aria-label="Select and move stroke" title="Select and move stroke" aria-pressed={selecting} disabled={viewGesture || replayState !== 'idle'} onClick={() => { setShapeTool(null); setHand(false); setSelecting(value => !value); }}><Icon name="fit" /></button>
               <span className="dock-divider" />
               <button title="Undo" aria-label="Undo" disabled={!counts.undo} onClick={() => step(false)}><Icon name="undo" /></button>
               <button title="Redo" aria-label="Redo" disabled={!counts.redo} onClick={() => step(true)}><Icon name="redo" /></button>
@@ -405,6 +408,11 @@ function App() {
             {mobile && <button ref={settingsButton} className="settings-toggle" aria-label="Drawing settings" aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>}
           </div>
           {selecting && replayState === 'idle' && <p className="setting-note" role="status">Drag empty paper to enclose whole strokes. Shift click or enable Multiple selection to add strokes. Turn it off to drag the group. Focus the canvas and press Enter to select one. Arrows move 1 unit; Shift moves 10. Escape cancels.</p>}
+          <div className="shape-tools" role="group" aria-label="Shape tools">
+            {(['line', 'rectangle', 'ellipse'] as const).map(kind => <button key={kind} disabled={viewGesture || replayState !== 'idle'} aria-pressed={shapeTool === kind}
+              onClick={() => { setSelecting(false); setHand(false); setShapeTool(current => current === kind ? null : kind); }}>{kind[0].toUpperCase() + kind.slice(1)}</button>)}
+          </div>
+          {shapeTool && replayState === 'idle' && <p className="setting-note">Drag to draw a {shapeTool}. Escape cancels. Uses the current color and width.</p>}
           <p className="file-message" role="status">{fileMessage}</p>
           {exporting && <div ref={exportProgress} className="export-progress" role="group" aria-label="PNG export progress">
             <span role="status">{exportCancelled ? 'Finishing image processing…' : 'Preparing PNG…'}<strong className="export-task-name">{pngFilename}</strong></span>
@@ -425,7 +433,7 @@ function App() {
           {selecting && replayState === 'idle' && <div ref={setSelectionActions} />}
           <div ref={viewport} className={'canvas-viewport' + (hand ? ' hand-view' : '') + (replayState !== 'idle' ? ' replay-view' : '')} tabIndex={0}
             aria-label="Canvas viewport" aria-keyshortcuts={replayState === 'idle' ? undefined : 'Space Escape'} onPointerDownCapture={event => {
-              if (selecting && replayState === 'idle') return;
+              if ((selecting || shapeTool) && replayState === 'idle') return;
               if (replayState !== 'idle' && !hand) {
                 event.stopPropagation();
                 event.currentTarget.focus({ preventScroll: true });
@@ -452,11 +460,14 @@ function App() {
             onLostPointerCapture={event => finishViewGesture(event.pointerId)}>
             <div className={'paper ' + paper} style={{ width: `${zoom * 100}%`, backgroundColor: preferences.paperColor }}>
               <canvas ref={canvas} aria-label="Drawing canvas" onPointerDownCapture={() => { documentRevision.current++; }} />
+              {shapeTool && replayState === 'idle' && <ShapeDrawing key={shapeTool} revision={documentRevision.current} kind={shapeTool}
+                brush={{ color: brushColor(color, brushMode), size }} busy={setViewGesture} notify={setFileMessage}
+                commit={stroke => { const board = engine.current; if (board) board.setStrokes([...board.getStrokes(), stroke]); }} />}
               {selecting && replayState === 'idle' && <StrokeSelection revision={documentRevision.current} actionsTarget={selectionActions} strokes={selectionStrokes} busy={setViewGesture}
                 duplicate={indices => selectionEdit(board => board.duplicateStrokes(indices))}
                 remove={indices => engine.current?.removeStrokes(indices)}
                 move={(indices, dx, dy) => selectionEdit(board => board.moveStrokes(indices, dx, dy))} notify={setFileMessage} />}
-              {!counts.strokes && !viewGesture && <div className="paper-hint"><span className="hint-icon"><Icon name="pen" width="26" height="26" /></span><span>Your next idea starts here</span><small>Pick a color. Make your mark.</small></div>}
+              {!counts.strokes && !viewGesture && !shapeTool && !selecting && <div className="paper-hint"><span className="hint-icon"><Icon name="pen" width="26" height="26" /></span><span>Your next idea starts here</span><small>Pick a color. Make your mark.</small></div>}
             </div>
           </div>
           <div className="canvas-footer">
