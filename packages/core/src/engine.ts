@@ -266,6 +266,12 @@ export class Calamus {
       if (!Number.isInteger(index) || index < 0 || index >= this.strokes.length) throw new RangeError('Stroke index is out of range.');
     }
     if (!selected.size) return;
+    if (this.strokes.length + selected.size > MAX_STROKES) throw new RangeError('Invalid stroke count.');
+    let totalPoints = this.pointCount;
+    for (const index of selected) {
+      totalPoints += this.strokes[index].points.length;
+      if (totalPoints > MAX_POINTS) throw new RangeError('Document contains too many points.');
+    }
     const copies = this.strokes.filter((_, index) => selected.has(index)).map(stroke => ({
       brush: stroke.brush,
       points: stroke.points.map(point => ({ ...point, x: point.x + dx, y: point.y + dy })),

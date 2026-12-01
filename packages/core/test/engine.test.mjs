@@ -375,6 +375,13 @@ test('committed geometry is cached, DPR invalidates it and destroy removes obser
     groupEngine.redo();
     groupEngine.duplicateStrokes([1, 0], 1, -2);
     assert.deepEqual(groupEngine.getStrokes().map(stroke => stroke.points[0].x), [20, 36, 21, 37]);
+    assert.notEqual(groupEngine.strokes[0].brush, groupEngine.strokes[2].brush);
+    assert.notEqual(groupEngine.strokes[0].points, groupEngine.strokes[2].points);
+    assert.notEqual(groupEngine.strokes[0].points[0], groupEngine.strokes[2].points[0]);
+    groupEngine.moveStrokes([2], 5, 0);
+    assert.deepEqual(groupEngine.getStrokes().map(stroke => stroke.points[0].x), [20, 36, 26, 37]);
+    groupEngine.undo();
+    assert.deepEqual(groupEngine.getStrokes().map(stroke => stroke.points[0].x), [20, 36, 21, 37]);
     const duplicateState = groupEngine.state;
     const duplicateJSON = groupEngine.exportJSON();
     groupEngine.duplicateStrokes([]);

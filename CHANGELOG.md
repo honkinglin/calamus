@@ -60,6 +60,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### SDK
 
+- Reject stroke duplication that exceeds document budgets before copying point data, avoiding unnecessary allocations on failed requests.
+
 - Add `Calamus.duplicateStrokes(indices, dx, dy)` for validated, undoable group duplication in document order.
 
 - Add `Calamus.removeStrokes(indices)` with atomic index validation and a single undo entry for grouped deletion.
