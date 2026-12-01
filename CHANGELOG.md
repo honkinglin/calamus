@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- Hold Shift to draw squares, circles or lines snapped to 45° increments; modifier changes refresh the preview without pointer movement.
+
 - Shape gestures snapshot their starting settings and document revision, rejecting stale or repeated completion and clearing active state before generation errors.
 
 - Add line, rectangle and ellipse drawing tools with geometry previews, one-stroke commits, undo support and interruption cleanup.

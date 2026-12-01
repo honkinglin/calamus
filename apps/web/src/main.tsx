@@ -412,7 +412,7 @@ function App() {
             {(['line', 'rectangle', 'ellipse'] as const).map(kind => <button key={kind} disabled={viewGesture || replayState !== 'idle'} aria-pressed={shapeTool === kind}
               onClick={() => { setSelecting(false); setHand(false); setShapeTool(current => current === kind ? null : kind); }}>{kind[0].toUpperCase() + kind.slice(1)}</button>)}
           </div>
-          {shapeTool && replayState === 'idle' && <p className="setting-note">Drag to draw a {shapeTool}. Escape cancels. Uses the current color and width.</p>}
+          {shapeTool && replayState === 'idle' && <p className="setting-note">Drag to draw a {shapeTool}. Hold Shift for a square, circle or 45° line. Escape cancels. Uses the current color and width.</p>}
           <p className="file-message" role="status">{fileMessage}</p>
           {exporting && <div ref={exportProgress} className="export-progress" role="group" aria-label="PNG export progress">
             <span role="status">{exportCancelled ? 'Finishing image processing…' : 'Preparing PNG…'}<strong className="export-task-name">{pngFilename}</strong></span>
