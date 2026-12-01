@@ -1,6 +1,7 @@
+import { createShapeGesture } from './shape-gesture';
 import { useEffect, useRef, useState } from 'react';
-import { createShapeStroke, createStrokeGeometry } from '@calamus/core';
-import type { Brush, ShapeKind, ShapePoint, Stroke } from '@calamus/core';
+import { createStrokeGeometry } from '@calamus/core';
+import type { Brush, ShapeKind, Stroke } from '@calamus/core';
 import { selectionPoint } from './selection-coordinates';
 
 export function ShapeDrawing({ kind, brush, commit, busy, notify, revision }: {
@@ -9,13 +10,12 @@ export function ShapeDrawing({ kind, brush, commit, busy, notify, revision }: {
   busy: (value: boolean) => void; notify: (message: string) => void;
 }) {
   const root = useRef<SVGSVGElement>(null);
-  const gesture = useRef<{ id: number; start: ShapePoint; brush: Brush } | null>(null);
+  const gesture = useRef(createShapeGesture());
   const [preview, setPreview] = useState<{ path: string; color: string } | null>(null);
   function cancel() {
-    const id = gesture.current?.id;
-    gesture.current = null;
+    const id = gesture.current.cancel();
     setPreview(null); busy(false);
-    if (id !== undefined && root.current?.hasPointerCapture(id)) root.current.releasePointerCapture(id);
+    if (id !== null && root.current?.hasPointerCapture(id)) root.current.releasePointerCapture(id);
   }
   useEffect(() => {
     const hidden = () => { if (document.hidden) cancel(); };
@@ -24,19 +24,13 @@ export function ShapeDrawing({ kind, brush, commit, busy, notify, revision }: {
     return () => {
       window.removeEventListener('blur', cancel);
       document.removeEventListener('visibilitychange', hidden);
-      gesture.current = null; busy(false);
+      gesture.current.cancel(); busy(false);
     };
   }, []);
   useEffect(() => { cancel(); }, [revision]);
   function point(x: number, y: number) {
     const bounds = root.current?.getBoundingClientRect();
     return bounds ? selectionPoint(x, y, bounds) : null;
-  }
-  function shape(end: ShapePoint): Stroke | null {
-    const start = gesture.current;
-    if (!start) return null;
-    if (kind === 'line' ? start.start.x === end.x && start.start.y === end.y : start.start.x === end.x || start.start.y === end.y) return null;
-    return createShapeStroke(kind, start.start, end, start.brush);
   }
   return <svg ref={root} className="shape-drawing" viewBox="0 0 1000 700" preserveAspectRatio="none" tabIndex={0}
     role="group" aria-label={`Draw ${kind}. Drag to draw. Escape cancels.`} onBlur={cancel}
@@ -45,34 +39,34 @@ export function ShapeDrawing({ kind, brush, commit, busy, notify, revision }: {
     }}
     onPointerDown={event => {
       event.preventDefault(); event.stopPropagation();
-      if (!event.isPrimary || event.button !== 0 || gesture.current) return;
+      if (!event.isPrimary || event.button !== 0 || gesture.current.pointerId !== null) return;
       const start = point(event.clientX, event.clientY);
       if (!start) return;
       event.currentTarget.focus({ preventScroll: true });
-      gesture.current = { id: event.pointerId, start, brush: { ...brush } };
+      gesture.current.begin(event.pointerId, kind, start, brush, revision);
       busy(true);
       try { event.currentTarget.setPointerCapture(event.pointerId); } catch { cancel(); }
     }}
     onPointerMove={event => {
-      if (gesture.current?.id !== event.pointerId) return;
+      if (gesture.current.pointerId !== event.pointerId) return;
       const end = point(event.clientX, event.clientY);
       if (!end) { cancel(); return; }
       try {
-        const stroke = shape(end);
+        const stroke = gesture.current.preview(event.pointerId, end, revision);
         setPreview(stroke ? { color: stroke.brush.color, path: createStrokeGeometry(stroke).map(polygon => polygon.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(' ') + 'Z').join(' ') } : null);
       } catch (error) { cancel(); notify(error instanceof Error ? error.message : 'Unable to preview shape.'); }
     }}
     onPointerUp={event => {
-      if (gesture.current?.id !== event.pointerId) return;
+      if (gesture.current.pointerId !== event.pointerId) return;
       try {
         const end = point(event.clientX, event.clientY);
-        const stroke = end ? shape(end) : null;
+        const stroke = gesture.current.finish(event.pointerId, end, revision);
         cancel();
         if (stroke) commit(stroke);
       } catch (error) { cancel(); notify(error instanceof Error ? error.message : 'Unable to add shape.'); }
     }}
-    onPointerCancel={event => { if (gesture.current?.id === event.pointerId) cancel(); }}
-    onLostPointerCapture={event => { if (gesture.current?.id === event.pointerId) cancel(); }}>
+    onPointerCancel={event => { if (gesture.current.pointerId === event.pointerId) cancel(); }}
+    onLostPointerCapture={event => { if (gesture.current.pointerId === event.pointerId) cancel(); }}>
     {preview && <path d={preview.path} fill={preview.color} pointerEvents="none" />}
   </svg>;
 }
