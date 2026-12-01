@@ -3,6 +3,7 @@ import type { ShapeKind } from '@calamus/core';
 import { StrokeSelection } from './StrokeSelection';
 import { createExportController } from './export-controller';
 import { downloadBlob } from './download';
+import { createLibraryBackup } from './library-backup';
 import { watchGestureEnd } from './gesture-events';
 import { consumeShortcut, consumeReplayShortcut } from './shortcuts';
 import { exportFilename } from './export-filename';
@@ -238,6 +239,20 @@ function App() {
   }, [color, brushMode, size, smoothing, stabilizer, velocityWidth]);
 
   useEffect(() => { engine.current?.setTool(tool); }, [tool]);
+
+  function exportLibraryBackup() {
+    const collection = library.current;
+    const board = engine.current;
+    if (!collection || !board || !ready || changingDrawing.current) return;
+    try {
+      const items = [...collection.list(), ...collection.trash()];
+      const json = createLibraryBackup(items, { id: collection.current().id, json: board.exportJSON() });
+      downloadBlob(new Blob([json], { type: 'application/json' }), 'calamus-library-backup.json');
+      setLibraryMessage(`Backup download requested: ${items.length} drawings, including deleted drawings.`);
+    } catch (error) {
+      setLibraryMessage(error instanceof Error ? error.message : 'Unable to export library backup.');
+    }
+  }
 
   async function changeDrawing(action: 'create' | 'open' | 'rename' | 'duplicate' | 'remove' | 'recover', id?: string) {
     const collection = library.current;
@@ -593,7 +608,7 @@ function App() {
         onClose={() => { setLibraryOpen(false); libraryButton.current?.focus(); }}>
         <div className="panel-heading"><h2 id="library-title">Your drawings</h2>
           <button className="icon-button" aria-label="Close drawings" disabled={!ready} onClick={() => setLibraryOpen(false)}><Icon name="close" /></button></div>
-        <p>Saved on this device. Export JSON to keep a backup.</p>
+        <p>Saved on this device. Back up all drawings to keep their names and deleted status. Bulk restore is not available yet.</p>
         <button className="primary" disabled={!ready} onClick={() => void changeDrawing('create')}><Icon name="plus" />New drawing</button>
         <div className="drawing-search">
           <label htmlFor="drawing-search">Search drawings</label>
@@ -634,6 +649,7 @@ function App() {
             <button disabled={!ready || !drawingName.trim() || drawingName.trim() === activeDrawing?.name}>Rename</button></div>
         </form>
         <div className="actions library-actions">
+          <button disabled={!ready} onClick={exportLibraryBackup}>Back up all drawings</button>
           <button disabled={!ready} onClick={() => void changeDrawing('duplicate')}>Duplicate current drawing</button>
           <button disabled={!ready} onClick={() => void changeDrawing('remove')}>Move current to deleted</button>
         </div>

@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- Export a versioned JSON library backup including deleted drawings and the latest current canvas; invalid entries abort the export with a named error. Bulk restore is not available yet.
+
 - Add a Constrain shapes toggle for drawing squares, circles and snapped lines without a keyboard; each gesture snapshots the toggle state.
 
 - Hold Shift to draw squares, circles or lines snapped to 45° increments; modifier changes refresh the preview without pointer movement.
