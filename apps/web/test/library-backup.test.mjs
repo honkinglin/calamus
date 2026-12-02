@@ -77,3 +77,27 @@ test('restoring twice adds fresh copies and storage failure never publishes part
   fail = false;
   assert.equal(await library.importBackup(text), 2);
 });
+
+test('export refuses entries that restoration would reject instead of creating unusable backups', () => {
+  for (const patch of [
+    { id: 'a' }, { id: '' }, { name: ' ' }, { name: 'x'.repeat(81) },
+    { updatedAt: -1 }, { updatedAt: Infinity }, { deletedAt: -1 }, { deletedAt: NaN },
+    { json: JSON.stringify({ ...document, width: 500 }) },
+  ]) {
+    assert.throws(() => createLibraryBackup([drawings[0], { ...drawings[1], ...patch }], { id: 'a', json }), /invalid drawing data or metadata/);
+  }
+  assert.throws(() => createLibraryBackup(drawings, { id: 'a', json: JSON.stringify({ ...document, height: 500 }) }), /invalid drawing data or metadata/);
+});
+
+test('accepted export normalizes brush defaults and restores Unicode names and boundary metadata', async () => {
+  const { parseLibraryBackup } = await import('../src/library-backup.ts');
+  const latest = JSON.stringify({ ...document, strokes: [{ brush: { color: '#1234', size: 3 }, points: [{ x: 1, y: 2, time: 0, pressure: null }] }] });
+  const input = [{ ...drawings[0], name: '画'.repeat(80), updatedAt: 0 }, { ...drawings[1], deletedAt: 0 }];
+  const exported = createLibraryBackup(input, { id: 'a', json: latest });
+  const restored = parseLibraryBackup(exported);
+  assert.equal(restored[0].name, input[0].name);
+  assert.equal(restored[0].updatedAt, 0);
+  assert.equal(restored[1].deletedAt, 0);
+  assert.equal(JSON.parse(restored[0].json).strokes[0].brush.smoothing, 0);
+  assert.equal(JSON.parse(exported).drawings[0].document.strokes[0].brush.smoothing, 0);
+});

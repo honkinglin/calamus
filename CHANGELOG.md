@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- Validate exported backup metadata and canvas dimensions with the same rules used during restore, preventing incompatible backup files.
+
 - Export a versioned JSON library backup including deleted drawings and the latest current canvas; invalid entries abort the export with a named error. Restore backups as new copies through one storage transaction, preserving deleted status without replacing existing drawings. Backups are limited to 50 MB and 1000 drawings.
 
 - Add a Constrain shapes toggle for drawing squares, circles and snapped lines without a keyboard; each gesture snapshots the toggle state.
