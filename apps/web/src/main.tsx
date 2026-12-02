@@ -3,7 +3,7 @@ import type { ShapeKind } from '@calamus/core';
 import { StrokeSelection } from './StrokeSelection';
 import { createExportController } from './export-controller';
 import { downloadBlob } from './download';
-import { createLibraryBackup, MAX_BACKUP_BYTES } from './library-backup';
+import { createLibraryBackup, previewLibraryBackup, MAX_BACKUP_BYTES } from './library-backup';
 import { watchGestureEnd } from './gesture-events';
 import { consumeShortcut, consumeReplayShortcut } from './shortcuts';
 import { exportFilename } from './export-filename';
@@ -94,6 +94,9 @@ function App() {
   const drawingOrder = preferences.drawingOrder;
   const visibleDrawings = useMemo(() => sortDrawings(filterDrawings(drawings, drawingSearch), drawingOrder), [drawings, drawingSearch, drawingOrder]);
   const [libraryMessage, setLibraryMessage] = useState('');
+  const [backupPreview, setBackupPreview] = useState<(ReturnType<typeof previewLibraryBackup> & { name: string }) | null>(null);
+  const restoreBackupButton = useRef<HTMLButtonElement>(null);
+  const backupPreviewHeading = useRef<HTMLHeadingElement>(null);
   const [trash, setTrash] = useState<Drawing[]>([]);
   const thumbnails = useMemo(() => libraryOpen
     ? new Map(visibleDrawings.map(drawing => [drawing.id, createThumbnail(drawing.json)]))
@@ -132,6 +135,7 @@ function App() {
   const pngExporter = useRef<ReturnType<typeof createExportController> | null>(null);
   const [tool, setTool] = useState<'pen' | 'eraser'>('pen');
   const [ready, setReady] = useState(false);
+  useEffect(() => { if (ready) { if (backupPreview) backupPreviewHeading.current?.focus(); else if (libraryOpen && document.activeElement === document.body) restoreBackupButton.current?.focus(); } }, [backupPreview, ready]);
   const [saveStatus, setSaveStatus] = useState('Restoring drawing…');
   useEffect(() => {
     const dialog = libraryDialog.current;
@@ -241,20 +245,41 @@ function App() {
 
   useEffect(() => { engine.current?.setTool(tool); }, [tool]);
 
-  async function restoreLibraryBackup(file: File) {
+  async function readLibraryBackup(file: File) {
+    const collection = library.current;
+    if (!collection || !ready || changingDrawing.current) return;
+    changingDrawing.current = true;
+    setReady(false);
+    setBackupPreview(null);
+    setLibraryMessage('Checking backup…');
+    try {
+      if (file.size > MAX_BACKUP_BYTES) throw new Error('Library backup exceeds 50 MB.');
+      const json = await file.text();
+      if (library.current !== collection) return;
+      setBackupPreview({ ...previewLibraryBackup(json), name: file.name });
+      setLibraryMessage('Backup checked. Review the counts before restoring.');
+    } catch (error) {
+      if (library.current === collection) setLibraryMessage(error instanceof Error ? error.message : 'Unable to read backup.');
+    } finally {
+      changingDrawing.current = false;
+      if (library.current === collection) setReady(true);
+    }
+  }
+
+  async function restoreLibraryBackup() {
     const collection = library.current;
     if (!collection || !ready || changingDrawing.current) return;
     changingDrawing.current = true;
     setReady(false);
     setLibraryMessage('Restoring backup…');
     try {
-      if (file.size > MAX_BACKUP_BYTES) throw new Error('Library backup exceeds 50 MB.');
-      const json = await file.text();
-      if (library.current !== collection) return;
-      const count = await collection.importBackup(json);
+      if (!backupPreview) return;
+      const count = await collection.importBackup(backupPreview.json);
       if (library.current !== collection) return;
       setDrawings(collection.list());
       setTrash(collection.trash());
+      setBackupPreview(null);
+      setDrawingSearch('');
       setLibraryMessage(`Restored ${count} drawings as new copies, including deleted entries. Your current drawing is unchanged.`);
     } catch (error) {
       if (library.current === collection) setLibraryMessage(error instanceof Error ? error.message : 'Unable to restore backup.');
@@ -629,7 +654,7 @@ function App() {
       </div>
       <dialog ref={libraryDialog} className="library-panel" aria-labelledby="library-title"
         onCancel={event => { if (changingDrawing.current) event.preventDefault(); else setLibraryOpen(false); }}
-        onClose={() => { setLibraryOpen(false); libraryButton.current?.focus(); }}>
+        onClose={() => { setLibraryOpen(false); setBackupPreview(null); libraryButton.current?.focus(); }}>
         <div className="panel-heading"><h2 id="library-title">Your drawings</h2>
           <button className="icon-button" aria-label="Close drawings" disabled={!ready} onClick={() => setLibraryOpen(false)}><Icon name="close" /></button></div>
         <p>Saved on this device. Back up all drawings to keep their names and deleted status. Restoring a backup adds new copies without replacing your drawings.</p>
@@ -677,12 +702,22 @@ function App() {
           <input ref={backupInput} type="file" accept=".json,application/json" hidden onChange={event => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = '';
-            if (file) void restoreLibraryBackup(file);
+            if (file) void readLibraryBackup(file);
           }} />
-          <button disabled={!ready} onClick={() => backupInput.current?.click()}>Restore library backup</button>
+          <button ref={restoreBackupButton} disabled={!ready} onClick={() => backupInput.current?.click()}>Restore library backup</button>
           <button disabled={!ready} onClick={() => void changeDrawing('duplicate')}>Duplicate current drawing</button>
           <button disabled={!ready} onClick={() => void changeDrawing('remove')}>Move current to deleted</button>
         </div>
+        {backupPreview && <section className="backup-preview" aria-labelledby="backup-preview-title" aria-busy={!ready}>
+          <h3 id="backup-preview-title" ref={backupPreviewHeading} tabIndex={-1}>Review library backup</h3>
+          <p className="backup-filename">{backupPreview.name}</p>
+          <p>{backupPreview.available} available drawings · {backupPreview.deleted} deleted drawings · {backupPreview.total} total</p>
+          <p>All entries will be added as new copies. Deleted entries stay in Deleted drawings. Existing drawings and your current canvas stay unchanged.</p>
+          <div className="actions">
+            <button className="primary" disabled={!ready} onClick={() => void restoreLibraryBackup()}>Restore {backupPreview.total} drawings</button>
+            <button disabled={!ready} onClick={() => { setBackupPreview(null); setLibraryMessage('Backup restore cancelled.'); restoreBackupButton.current?.focus(); }}>Cancel restore</button>
+          </div>
+        </section>}
         <p>Deleted drawings stay on this device and can be restored below.</p>
         {trash.length > 0 && <section aria-label="Deleted drawings">
           <h2>Deleted drawings</h2>

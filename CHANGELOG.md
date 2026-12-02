@@ -6,6 +6,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- Preview validated backup counts before restoring, cancel without writes, retry failures and clear the search after successful restoration.
+
 - Wait for IndexedDB transaction abort before reporting failed writes or closing the connection, retaining synchronous write errors through rollback.
 
 - Validate exported backup metadata and canvas dimensions with the same rules used during restore, preventing incompatible backup files.

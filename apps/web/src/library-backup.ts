@@ -63,3 +63,10 @@ export function parseLibraryBackup(json: string): Drawing[] {
   }
   return entries;
 }
+
+/** Preview counts use the same validation as the eventual import. */
+export function previewLibraryBackup(json: string) {
+  const drawings = parseLibraryBackup(json);
+  const deleted = drawings.filter(drawing => drawing.deletedAt !== undefined).length;
+  return { json, total: drawings.length, available: drawings.length - deleted, deleted };
+}

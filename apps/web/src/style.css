@@ -155,6 +155,9 @@
   .drawing-list button > span:not(.thumbnail-fallback) { @apply flex-1; }
   .rename-row { @apply mt-2 flex gap-2; }
   .rename-row input { @apply min-w-0 flex-1 rounded-lg border border-line bg-panel px-3 py-2 text-xs; }
+  .backup-preview { @apply mt-5 rounded-xl border border-line bg-panel p-4; }
+  .backup-preview h3 { @apply text-sm font-semibold; }
+  .backup-filename { overflow-wrap: anywhere; }
   .library-actions { @apply mt-5; }
   .library-panel section .drawing-list li { @apply flex items-center justify-between gap-3; }
   .library-panel section .drawing-list button { @apply w-auto; }

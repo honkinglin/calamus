@@ -101,3 +101,13 @@ test('accepted export normalizes brush defaults and restores Unicode names and b
   assert.equal(JSON.parse(restored[0].json).strokes[0].brush.smoothing, 0);
   assert.equal(JSON.parse(exported).drawings[0].document.strokes[0].brush.smoothing, 0);
 });
+
+test('backup preview counts deleted-at-zero correctly and retains the exact validated snapshot', async () => {
+  const { previewLibraryBackup } = await import('../src/library-backup.ts');
+  const source = [{ ...drawings[0] }, { ...drawings[1], deletedAt: 0 }];
+  const json = createLibraryBackup(source, { id: 'a', json: source[0].json });
+  assert.deepEqual(previewLibraryBackup(json), { json, total: 2, available: 1, deleted: 1 });
+  assert.throws(() => previewLibraryBackup('{}'));
+  const invalid = JSON.parse(json); invalid.drawings[1].document = {};
+  assert.throws(() => previewLibraryBackup(JSON.stringify(invalid)));
+});
