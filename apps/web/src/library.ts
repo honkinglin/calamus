@@ -1,7 +1,9 @@
+import { parseLibraryBackup } from './library-backup.ts';
 export type Drawing = { id: string; name: string; json: string; updatedAt: number; deletedAt?: number };
 export interface DrawingStore {
   read(): Promise<{ drawings: Drawing[]; activeId?: string }>;
   save(drawing: Drawing): Promise<void>;
+  insertMany(drawings: readonly Drawing[]): Promise<void>;
   select(id: string): Promise<void>;
   replaceSelection(drawing: Drawing, next: Drawing): Promise<void>;
 }
@@ -41,6 +43,13 @@ export function createLibrary(store: DrawingStore) {
       const drawing = { ...current(), json, updatedAt: Date.now() };
       drawings = drawings.map(item => item.id === drawing.id ? drawing : item);
       return enqueue(() => store.save(drawing));
+    },
+    importBackup(json: string) {
+      const imported = parseLibraryBackup(json).map(drawing => ({ ...drawing, id: crypto.randomUUID() }));
+      return enqueue(async () => {
+        await store.insertMany(imported);
+        drawings = [...drawings, ...imported];
+      }).then(() => imported.length);
     },
     async open(id: string) {
       await queue;

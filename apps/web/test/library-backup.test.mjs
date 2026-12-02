@@ -27,3 +27,53 @@ test('backup rejects missing or deleted current drawings and corrupt entries wit
   assert.throws(() => createLibraryBackup(drawings, { id: 'a', json: '{}' }), /First.*invalid/);
   assert.throws(() => createLibraryBackup([drawings[0], { ...drawings[1], json: 'broken' }], { id: 'a', json }), /Deleted.*invalid/);
 });
+
+test('backup parser roundtrips deleted records and rejects invalid bundles before returning entries', async () => {
+  const { parseLibraryBackup } = await import('../src/library-backup.ts');
+  const text = createLibraryBackup(drawings, { id: 'a', json }, 42);
+  assert.deepEqual(parseLibraryBackup(text), drawings);
+  for (const mutate of [
+    value => { value.version = 2; },
+    value => { value.activeId = 'b'; },
+    value => { value.drawings[1].id = 'a'; },
+    value => { value.drawings[1].document = {}; },
+    value => { value.drawings[1].document.width = 500; },
+    value => { value.drawings[1].name = ''; },
+    value => { value.drawings[1].deletedAt = -1; },
+    value => { value.drawings = []; },
+    value => { value.drawings = Array(1001).fill(value.drawings[0]); },
+  ]) {
+    const bundle = JSON.parse(text); mutate(bundle);
+    assert.throws(() => parseLibraryBackup(JSON.stringify(bundle)));
+  }
+});
+
+test('restoring twice adds fresh copies and storage failure never publishes partial in-memory results', async () => {
+  const { createLibrary } = await import('../src/library.ts');
+  const original = { ...drawings[0], id: 'existing' };
+  let fail = false;
+  const batches = [];
+  const store = {
+    read: async () => ({ drawings: [original], activeId: original.id }),
+    select: async () => {},
+    insertMany: async entries => { if (fail) throw new Error('quota'); batches.push(structuredClone(entries)); },
+  };
+  const library = createLibrary(store);
+  await library.restore(json);
+  const text = createLibraryBackup(drawings, { id: 'a', json }, 42);
+  assert.equal(await library.importBackup(text), 2);
+  assert.equal(await library.importBackup(text), 2);
+  assert.equal(library.list().length, 3);
+  assert.equal(library.trash().length, 2);
+  assert.equal(new Set([...library.list(), ...library.trash()].map(item => item.id)).size, 5);
+  assert.deepEqual(library.current(), original);
+  assert.equal(batches.length, 2);
+  const before = [...library.list(), ...library.trash()];
+  fail = true;
+  await assert.rejects(library.importBackup(text), /quota/);
+  assert.deepEqual([...library.list(), ...library.trash()], before);
+  assert.throws(() => library.importBackup('{}'));
+  assert.equal(batches.length, 2);
+  fail = false;
+  assert.equal(await library.importBackup(text), 2);
+});

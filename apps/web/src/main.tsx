@@ -3,7 +3,7 @@ import type { ShapeKind } from '@calamus/core';
 import { StrokeSelection } from './StrokeSelection';
 import { createExportController } from './export-controller';
 import { downloadBlob } from './download';
-import { createLibraryBackup } from './library-backup';
+import { createLibraryBackup, MAX_BACKUP_BYTES } from './library-backup';
 import { watchGestureEnd } from './gesture-events';
 import { consumeShortcut, consumeReplayShortcut } from './shortcuts';
 import { exportFilename } from './export-filename';
@@ -142,6 +142,7 @@ function App() {
   const replayControls = useRef<HTMLDivElement>(null);
   const [replayState, setReplayState] = useState<ReplayState>('idle');
   const [replaySpeed, setReplaySpeed] = useState(1);
+  const backupInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [fileMessage, setFileMessage] = useState('');
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -239,6 +240,29 @@ function App() {
   }, [color, brushMode, size, smoothing, stabilizer, velocityWidth]);
 
   useEffect(() => { engine.current?.setTool(tool); }, [tool]);
+
+  async function restoreLibraryBackup(file: File) {
+    const collection = library.current;
+    if (!collection || !ready || changingDrawing.current) return;
+    changingDrawing.current = true;
+    setReady(false);
+    setLibraryMessage('Restoring backup…');
+    try {
+      if (file.size > MAX_BACKUP_BYTES) throw new Error('Library backup exceeds 50 MB.');
+      const json = await file.text();
+      if (library.current !== collection) return;
+      const count = await collection.importBackup(json);
+      if (library.current !== collection) return;
+      setDrawings(collection.list());
+      setTrash(collection.trash());
+      setLibraryMessage(`Restored ${count} drawings as new copies, including deleted entries. Your current drawing is unchanged.`);
+    } catch (error) {
+      if (library.current === collection) setLibraryMessage(error instanceof Error ? error.message : 'Unable to restore backup.');
+    } finally {
+      changingDrawing.current = false;
+      if (library.current === collection) setReady(true);
+    }
+  }
 
   function exportLibraryBackup() {
     const collection = library.current;
@@ -608,7 +632,7 @@ function App() {
         onClose={() => { setLibraryOpen(false); libraryButton.current?.focus(); }}>
         <div className="panel-heading"><h2 id="library-title">Your drawings</h2>
           <button className="icon-button" aria-label="Close drawings" disabled={!ready} onClick={() => setLibraryOpen(false)}><Icon name="close" /></button></div>
-        <p>Saved on this device. Back up all drawings to keep their names and deleted status. Bulk restore is not available yet.</p>
+        <p>Saved on this device. Back up all drawings to keep their names and deleted status. Restoring a backup adds new copies without replacing your drawings.</p>
         <button className="primary" disabled={!ready} onClick={() => void changeDrawing('create')}><Icon name="plus" />New drawing</button>
         <div className="drawing-search">
           <label htmlFor="drawing-search">Search drawings</label>
@@ -650,6 +674,12 @@ function App() {
         </form>
         <div className="actions library-actions">
           <button disabled={!ready} onClick={exportLibraryBackup}>Back up all drawings</button>
+          <input ref={backupInput} type="file" accept=".json,application/json" hidden onChange={event => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = '';
+            if (file) void restoreLibraryBackup(file);
+          }} />
+          <button disabled={!ready} onClick={() => backupInput.current?.click()}>Restore library backup</button>
           <button disabled={!ready} onClick={() => void changeDrawing('duplicate')}>Duplicate current drawing</button>
           <button disabled={!ready} onClick={() => void changeDrawing('remove')}>Move current to deleted</button>
         </div>

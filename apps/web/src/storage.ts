@@ -73,6 +73,10 @@ export const drawingStore: DrawingStore = {
     tx.objectStore(META).put(next.id, 'active');
     return () => undefined;
   }),
+  insertMany: drawings => transaction('readwrite', tx => {
+    for (const drawing of drawings) tx.objectStore(WORKS).add(drawing);
+    return () => undefined;
+  }),
   select: id => transaction('readwrite', tx => {
     tx.objectStore(META).put(id, 'active');
     return () => undefined;
