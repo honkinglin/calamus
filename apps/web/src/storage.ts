@@ -42,14 +42,15 @@ async function transaction<T>(mode: IDBTransactionMode, run: (tx: IDBTransaction
   try {
     return await new Promise<T>((resolve, reject) => {
       const tx = database.transaction([WORKS, META], mode);
-      tx.onabort = () => reject(tx.error ?? new Error('Storage transaction aborted.'));
-      tx.onerror = () => reject(tx.error);
+      let actionError: unknown;
+      // Request errors bubble before rollback finishes; settle only at a terminal event.
+      tx.onabort = () => reject(actionError ?? tx.error ?? new Error('Storage transaction aborted.'));
       try {
         const result = run(tx);
         tx.oncomplete = () => resolve(result());
       } catch (error) {
+        actionError = error;
         tx.abort();
-        reject(error);
       }
     });
   } finally {
