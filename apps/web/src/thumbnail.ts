@@ -1,4 +1,4 @@
-import { drawStroke, parseDocument } from '@calamus/core';
+import { drawStroke, parseDocument } from 'calamus';
 
 /** Render a bounded-size preview with the same geometry as the drawing canvas. */
 export function createThumbnail(json: string): string | undefined {

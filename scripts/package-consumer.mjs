@@ -24,14 +24,14 @@ try {
   const packedFiles = run('tar', ['-tzf', archive], temporary).trim().split('\n');
   const allowed = /^package\/(?:package\.json|README\.md|LICENSE(?:\.md|\.txt)?|dist\/(?:calamus\.umd\.cjs|[a-zA-Z0-9_-]+(?:\.js|\.d\.ts)))$/;
   for (const file of packedFiles) assert.match(file, allowed, `Unexpected packed file: ${file}`);
-  for (const required of ['package/package.json', 'package/README.md', 'package/dist/index.js', 'package/dist/index.d.ts', 'package/dist/calamus.umd.cjs']) {
+  for (const required of ['package/package.json', 'package/README.md', 'package/LICENSE', 'package/dist/index.js', 'package/dist/index.d.ts', 'package/dist/calamus.umd.cjs']) {
     assert.ok(packedFiles.includes(required), `Missing packed file: ${required}`);
   }
   console.log(`Verified ${packedFiles.length} archive entries against the package allowlist.`);
   await writeFile(join(consumer, 'package.json'), JSON.stringify({ name: 'calamus-package-consumer', private: true, type: 'module' }));
   await cp(join(root, 'scripts/fixtures/package-consumer'), consumer, { recursive: true });
   run('pnpm', ['add', archive, '--offline', '--ignore-scripts', '--store-dir', join(temporary, 'store')], consumer);
-  const installed = join(consumer, 'node_modules/@calamus/core');
+  const installed = join(consumer, 'node_modules/calamus');
   assert.ok((await realpath(installed)).startsWith(await realpath(temporary)), 'Consumer must use the installed archive, not a workspace link.');
   const packagedReadme = await readFile(join(installed, 'README.md'), 'utf8');
   assert.match(packagedReadme, /# Calamus Core/);
@@ -64,9 +64,9 @@ try {
     // Serve a .js extension so static hosts send the classic bundle as JavaScript.
     await cp(join(installed, 'dist/calamus.umd.cjs'), join(vendor, 'calamus.umd.js'));
     const exampleSource = await readFile(join(root, 'examples/vanilla/app.js'), 'utf8');
-    assert.ok(exampleSource.startsWith("import { Calamus } from '@calamus/core';"));
+    assert.ok(exampleSource.startsWith("import { Calamus } from 'calamus';"));
     await writeFile(join(vendor, 'umd-app.js'), exampleSource.replace(
-      "import { Calamus } from '@calamus/core';", 'const { Calamus } = window.CalamusSDK;'));
+      "import { Calamus } from 'calamus';", 'const { Calamus } = window.CalamusSDK;'));
     const examplePage = await readFile(join(root, 'examples/vanilla/index.html'), 'utf8');
     await writeFile(join(vendor, 'umd.html'), examplePage
       .replace('Calamus · Vanilla JavaScript', 'Calamus · Classic script')

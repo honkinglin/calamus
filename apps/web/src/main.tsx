@@ -1,5 +1,5 @@
 import { ShapeDrawing } from './ShapeDrawing';
-import type { ShapeKind } from '@calamus/core';
+import type { ShapeKind } from 'calamus';
 import { StrokeSelection } from './StrokeSelection';
 import { createExportController } from './export-controller';
 import { downloadBlob } from './download';
@@ -9,8 +9,8 @@ import { consumeShortcut, consumeReplayShortcut } from './shortcuts';
 import { exportFilename } from './export-filename';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Calamus, parseDocument } from '@calamus/core';
-import type { ReplayState } from '@calamus/core';
+import { Calamus, parseDocument } from 'calamus';
+import type { ReplayState } from 'calamus';
 import { drawingStore } from './storage';
 import { createLibrary, filterDrawings, sortDrawings } from './library';
 import type { Drawing, DrawingOrder } from './library';

@@ -1,4 +1,4 @@
-import { Calamus } from '@calamus/core';
+import { Calamus } from 'calamus';
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.querySelector('#drawing'));
 const tool = /** @type {HTMLSelectElement} */ (document.querySelector('#tool'));

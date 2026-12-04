@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { Calamus, PAPER, processStroke, createStrokeGeometry, createSVG, parseDocument } from '@calamus/core';
+import { Calamus, PAPER, processStroke, createStrokeGeometry, createSVG, parseDocument } from 'calamus';
 
 assert.equal(typeof globalThis.window, 'undefined');
 assert.equal(typeof globalThis.document, 'undefined');
@@ -14,5 +14,5 @@ const document = parseDocument(JSON.stringify({ schemaVersion: 1, ...PAPER, stro
 assert.equal(document.strokes.length, 1);
 assert.match(createSVG(document.strokes, PAPER.width, PAPER.height), /<path fill="#12345666"/);
 assert.throws(() => parseDocument('{"schemaVersion":99}'));
-await assert.rejects(import('@calamus/core/engine.js'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
+await assert.rejects(import('calamus/engine.js'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
 console.log('Packed ESM import, pure APIs, document validation and exports boundary passed without a DOM.');

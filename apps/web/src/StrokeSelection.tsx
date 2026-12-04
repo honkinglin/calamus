@@ -7,8 +7,8 @@ import { selectStroke, selectionLabel } from './selection-set';
 import { consumeSelectionCommand, cycleSelection } from './selection-keys';
 import { selectionPoint, ownsSelectionPointer } from './selection-coordinates';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createStrokeGeometry } from '@calamus/core';
-import type { Stroke } from '@calamus/core';
+import { createStrokeGeometry } from 'calamus';
+import type { Stroke } from 'calamus';
 
 /** SVG hit regions follow the same filled geometry as the canvas renderer. */
 export function StrokeSelection({ strokes, revision, move, remove, duplicate, notify, busy, actionsTarget }: {

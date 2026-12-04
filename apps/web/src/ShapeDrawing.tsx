@@ -1,7 +1,7 @@
 import { createShapeGesture } from './shape-gesture';
 import { useEffect, useRef, useState } from 'react';
-import { createStrokeGeometry } from '@calamus/core';
-import type { Brush, ShapeKind, ShapePoint, Stroke } from '@calamus/core';
+import { createStrokeGeometry } from 'calamus';
+import type { Brush, ShapeKind, ShapePoint, Stroke } from 'calamus';
 import { selectionPoint } from './selection-coordinates';
 
 export function ShapeDrawing({ kind, brush, commit, busy, notify, revision, constrained }: {

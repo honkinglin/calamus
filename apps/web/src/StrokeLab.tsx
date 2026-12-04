@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createStrokeGeometry, processStroke } from '@calamus/core';
-import type { Point, Stroke } from '@calamus/core';
+import { createStrokeGeometry, processStroke } from 'calamus';
+import type { Point, Stroke } from 'calamus';
 import { Icon } from './Icon';
 import { BrowserBenchmark } from './BrowserBenchmark';
 import { makeLabSample } from './lab-samples';

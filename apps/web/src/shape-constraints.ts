@@ -1,4 +1,4 @@
-import type { ShapeKind, ShapePoint } from '@calamus/core';
+import type { ShapeKind, ShapePoint } from 'calamus';
 
 /** Constrain in logical canvas coordinates, independent of viewport zoom. */
 export function constrainShapeEnd(kind: ShapeKind, start: ShapePoint, end: ShapePoint): ShapePoint {

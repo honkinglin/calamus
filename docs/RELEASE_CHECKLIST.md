@@ -5,8 +5,8 @@
 ## 身份与内容
 
 - [ ] 确认 npm 包名/scope 和发布身份（GitHub 仓库已确认）。
-- [ ] 确认作者署名、许可证及所需第三方声明，再将许可证纳入仓库与包。
-- [ ] 确认首版交付范围：当前 ESM + UMD；Worker 填充不能列为已支持，UMD 桌面浏览器绘制、生命周期和 JSON 下载已验收。
+- [x] 确认 MIT / Kyrie Lin，仓库和 SDK 包已加入 LICENSE。
+- [x] 首版范围冻结，见 [V1_RELEASE.md](V1_RELEASE.md)：当前 ESM + UMD；Worker 填充不能列为已支持，UMD 桌面浏览器绘制、生命周期和 JSON 下载已验收。
 - [ ] 更新版本、CHANGELOG、包元数据、README 链接、截图与演示素材。
 - [ ] 检查网站和文档中的功能描述与最终版本一致。
 

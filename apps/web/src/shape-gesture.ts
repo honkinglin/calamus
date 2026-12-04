@@ -1,6 +1,6 @@
 import { constrainShapeEnd } from './shape-constraints.ts';
-import { createShapeStroke } from '@calamus/core';
-import type { Brush, ShapeKind, ShapePoint, Stroke } from '@calamus/core';
+import { createShapeStroke } from 'calamus';
+import type { Brush, ShapeKind, ShapePoint, Stroke } from 'calamus';
 
 export function createShapeGesture() {
   let active: { id: number; kind: ShapeKind; start: ShapePoint; brush: Brush; revision: number; constrained: boolean } | null = null;

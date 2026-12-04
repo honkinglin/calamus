@@ -1,5 +1,5 @@
 {
-  "name": "@calamus/core",
+  "name": "calamus",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -29,5 +29,7 @@
   "homepage": "https://github.com/honkinglin/calamus#readme",
   "bugs": {
     "url": "https://github.com/honkinglin/calamus/issues"
-  }
+  },
+  "author": "Kyrie Lin",
+  "license": "MIT"
 }

@@ -1,4 +1,4 @@
-import type { Point } from '@calamus/core';
+import type { Point } from 'calamus';
 export type SampleKind = 'wave' | 'corners' | 'pressure';
 
 /** Deterministic document-space samples; never reads pointer input or clock time. */

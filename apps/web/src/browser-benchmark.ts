@@ -1,5 +1,5 @@
-import { createStrokeGeometry, drawStroke } from '@calamus/core';
-import type { Stroke } from '@calamus/core';
+import { createStrokeGeometry, drawStroke } from 'calamus';
+import type { Stroke } from 'calamus';
 
 export function summarize(values: number[]) {
   if (!values.length || values.some(value => !Number.isFinite(value))) throw new Error('Expected finite samples.');

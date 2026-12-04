@@ -14,7 +14,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@calamus/core':
+      calamus:
         specifier: workspace:*
         version: link:../../packages/core
       react:

@@ -4,7 +4,7 @@ A dependency-free TypeScript canvas drawing SDK with smoothing, pressure-aware s
 
 ## Development status
 
-This package is a local development build. The `@calamus/core` name is provisional, `private: true` prevents accidental publication, and this repository does not claim an npm registry release. The root entry is ESM with TypeScript declarations. A standalone UMD bundle is available at `@calamus/core/umd`; CommonJS consumers can require that explicit subpath.
+This package is a local development build. The package name is `calamus`; `private: true` prevents accidental publication, and this repository does not claim an npm registry release. The root entry is ESM with TypeScript declarations. A standalone UMD bundle is available at `calamus/umd`; CommonJS consumers can require that explicit subpath.
 
 ## Install a local build
 
@@ -12,8 +12,8 @@ From the repository root:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter @calamus/core build
-pnpm --filter @calamus/core pack --pack-destination /tmp/calamus-pack
+pnpm --filter calamus build
+pnpm --filter calamus pack --pack-destination /tmp/calamus-pack
 ```
 
 Create the destination directory first. In your own application, install the generated `.tgz` file using `pnpm add /absolute/path/to/package.tgz`. Import from the package root; internal module paths are not supported public APIs.
@@ -27,7 +27,7 @@ Give the canvas a CSS size, then construct the engine after it is attached to th
 ```
 
 ```ts
-import { Calamus } from '@calamus/core';
+import { Calamus } from 'calamus';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#drawing')!;
 const drawing = new Calamus(canvas, {
@@ -69,7 +69,7 @@ PNG encoding rejects on failure or after a 30-second wait. Temporary export canv
 `createShapeStroke(kind, start, end, brush)` creates a line, rectangle or ellipse as a regular schema-v1 stroke. Add it with `setStrokes([...drawing.getStrokes(), shape])` to create one undoable edit. Shapes preserve color/size while disabling freehand smoothing, stabilization and velocity width. Ellipses use 128 straight segments; these are stroke outlines, not parameterized editable shapes or filled objects. Degenerate dimensions and invalid coordinates are rejected.
 
 ```ts
-import { createShapeStroke } from '@calamus/core';
+import { createShapeStroke } from 'calamus';
 const rectangle = createShapeStroke('rectangle', { x: 20, y: 30 }, { x: 200, y: 120 }, {
   color: '#477c6c', size: 4,
 });
@@ -81,7 +81,7 @@ console.log(rectangle.points.length); // 5, including the closing point
 Create one engine per mounted canvas. The helper below loads a saved document, reports playback state, and returns controls for your own buttons:
 
 ```ts
-import { Calamus } from '@calamus/core';
+import { Calamus } from 'calamus';
 
 export function mountReplay(canvas: HTMLCanvasElement, json: string, status: HTMLElement) {
   const engine = new Calamus(canvas, {
@@ -122,7 +122,7 @@ An `idle` callback thrown while an edit is stopping playback aborts the outer ed
 ## Pure functions
 
 ```ts
-import { createSVG, parseDocument, processStroke } from '@calamus/core';
+import { createSVG, parseDocument, processStroke } from 'calamus';
 
 export function inspectDocument(savedJSON: string) {
   const document = parseDocument(savedJSON);
@@ -151,4 +151,8 @@ Copy `dist/calamus.umd.cjs` from the installed package to your static assets. Se
 </script>
 ```
 
-The bundle does not require a module loader or external runtime dependencies. It also supports AMD and `require('@calamus/core/umd')`. Use the root ESM entry for TypeScript declarations; the UMD subpath does not offer a separate typed CommonJS entry. Loader/pure-function checks run in Node; actual browser rendering acceptance remains pending.
+The bundle does not require a module loader or external runtime dependencies. It also supports AMD and `require('calamus/umd')`. Use the root ESM entry for TypeScript declarations; the UMD subpath does not offer a separate typed CommonJS entry. Loader/pure-function checks run in Node; actual browser rendering acceptance remains pending.
+
+## License
+
+MIT © 2026 Kyrie Lin. See [LICENSE](LICENSE).

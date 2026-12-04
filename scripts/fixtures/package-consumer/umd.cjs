@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const vm = require('node:vm');
-const code = readFileSync(require.resolve('@calamus/core/umd'), 'utf8');
-const common = require('@calamus/core/umd');
+const code = readFileSync(require.resolve('calamus/umd'), 'utf8');
+const common = require('calamus/umd');
 const globalContext = vm.createContext({});
 vm.runInContext(code, globalContext, { timeout: 5000 });
 let amd;
@@ -13,7 +13,7 @@ const define = (dependencies, factory) => {
 define.amd = {};
 vm.runInNewContext(code, { define }, { timeout: 5000 });
 (async () => {
-  const esm = await import('@calamus/core');
+  const esm = await import('calamus');
   const stroke = { brush: { color: '#12345666', size: 6 }, points: [
     { x: 1, y: 2, time: 0, pressure: null }, { x: 10, y: 12, time: 8, pressure: 0.5 },
   ] };

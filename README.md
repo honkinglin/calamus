@@ -9,10 +9,12 @@ A canvas drawing playground and a dependency-free TypeScript drawing SDK.
 - Adaptive smoothing, radius following, pen pressure and velocity-based width.
 - Whole-stroke erasing, undo/redo, replay with pause and speed control.
 - PNG, SVG and JSON export, with optional content cropping for image exports.
+- Line, rectangle and ellipse tools, constrained shapes, selection and group editing.
+- Whole-library JSON backup with validated preview and restore as new copies.
 - A React playground with local drawing storage, recoverable deletion, zoom/pan, themes and a stroke parameter lab.
 - An ESM SDK with declarations, no runtime dependencies, and a [plain JavaScript example](examples/vanilla/README.md).
 
-The project is in development. The package name is provisional and publishing is disabled with `private: true`. The playground is deployed at [calamus-five.vercel.app](https://calamus-five.vercel.app/). No public npm release is claimed. A standalone UMD build is available through the `@calamus/core/umd` subpath or a classic script tag; the root entry remains ESM. Worker flood fill is not implemented. Package identity and license selection remain release tasks.
+The first release targets version 0.1.0. The package name is `calamus`; publishing remains disabled with `private: true` until release acceptance is complete. The playground is deployed at [calamus-five.vercel.app](https://calamus-five.vercel.app/). No public npm release is claimed. A standalone UMD build is available through the `calamus/umd` subpath or a classic script tag; the root entry remains ESM. Worker flood fill is not implemented. Licensed under MIT, © 2026 Kyrie Lin. See [first-release status](docs/V1_RELEASE.md) for remaining gates.
 
 ## Run locally
 
@@ -36,7 +38,7 @@ The example builds, packs and installs the real SDK tarball before preparing its
 For local installation instructions, see the [package README](packages/core/README.md). Attach a canvas with a nonzero CSS size before constructing the engine:
 
 ```ts
-import { Calamus } from '@calamus/core';
+import { Calamus } from 'calamus';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#drawing')!;
 const drawing = new Calamus(canvas, {
@@ -60,6 +62,7 @@ Importing the SDK and using pure document/geometry functions does not require a 
 
 | Command | Purpose |
 | --- | --- |
+| `pnpm verify:v1` | Full local release-candidate checks, including installed-package examples |
 | `pnpm test` | Core and web logic tests |
 | `pnpm build` | SDK and playground production builds |
 | `pnpm check:package` | Actual tarball installation, DOM-free ESM and strict TS/JS consumers |
@@ -76,3 +79,7 @@ Transparent dense paths can still be expensive. Recent rendering optimizations a
 See [progress](docs/PROGRESS.md) for completed increments and pending acceptance, and [architecture](docs/ARCHITECTURE.md) for ownership and rendering details.
 
 [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Release checklist](docs/RELEASE_CHECKLIST.md)
+
+## License
+
+[MIT](LICENSE) © 2026 Kyrie Lin.

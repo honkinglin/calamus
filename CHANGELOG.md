@@ -4,6 +4,12 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ## Unreleased
 
+### Release preparation
+
+- Standardize the SDK package name as `calamus`; add the MIT license and author Kyrie Lin.
+- Add `pnpm verify:v1` as the shared local and CI acceptance command, requiring the license in the packed artifact.
+- Freeze the 0.1.0 scope and document remaining acceptance gates in `docs/V1_RELEASE.md`.
+
 ### Web
 
 - Preview validated backup counts before restoring, cancel without writes, retry failures and clear the search after successful restoration.

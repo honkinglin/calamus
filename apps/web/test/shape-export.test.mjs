@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSVG, parseDocument, drawStroke } from '@calamus/core';
+import { createSVG, parseDocument, drawStroke } from 'calamus';
 import { createShapeGesture } from '../src/shape-gesture.ts';
 import { selectionPoint } from '../src/selection-coordinates.ts';
 

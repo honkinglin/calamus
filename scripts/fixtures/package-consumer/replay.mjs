@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { Calamus as ESM } from '@calamus/core';
-const { Calamus: UMD } = createRequire(import.meta.url)('@calamus/core/umd');
+import { Calamus as ESM } from 'calamus';
+const { Calamus: UMD } = createRequire(import.meta.url)('calamus/umd');
 
 // Deterministic Canvas command smoke test, not a browser pixel/performance test.
 const frames = new Map();

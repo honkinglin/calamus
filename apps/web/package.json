@@ -9,7 +9,7 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@calamus/core": "workspace:*",
+    "calamus": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

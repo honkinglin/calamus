@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const source = readFileSync(new URL('../app.js', import.meta.url), 'utf8')
-  .replace("import { Calamus } from '@calamus/core';", '');
+  .replace("import { Calamus } from 'calamus';", '');
 
 function fixture() {
   const elements = new Map(), pageEvents = new Map(), instances = [];

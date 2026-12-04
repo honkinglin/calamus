@@ -1,4 +1,4 @@
-import { Calamus, createSVG, processStroke, type Stroke, type CalamusOptions, type CalamusDocument } from '@calamus/core';
+import { Calamus, createSVG, processStroke, type Stroke, type CalamusOptions, type CalamusDocument } from 'calamus';
 const options: CalamusOptions = { width: 1000, height: 700, brush: { size: 6 }, onReplayChange: state => {
   const valid: 'idle' | 'playing' | 'paused' = state;
   void valid;

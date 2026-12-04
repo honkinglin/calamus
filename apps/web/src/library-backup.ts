@@ -1,4 +1,4 @@
-import { parseDocument } from '@calamus/core';
+import { parseDocument } from 'calamus';
 import type { Drawing } from './library';
 
 function validateBackupEntry(entry: unknown, ids: Set<string>) {
