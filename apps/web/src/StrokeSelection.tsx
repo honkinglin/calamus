@@ -1,3 +1,4 @@
+import { ToolButton } from './ToolButton';
 import { retainedSelection } from './selection-retention';
 import type { PendingSelection } from './selection-retention';
 import { selectionBox, enclosedStrokes, geometryBounds } from './selection-box';
@@ -68,9 +69,9 @@ export function StrokeSelection({ strokes, revision, move, remove, duplicate, no
   }
   return <>{actionsTarget && createPortal(<div className="selection-actions" role="group" aria-label="Selection actions" onPointerDown={event => event.stopPropagation()}>
     <span role="status">{selected.length} selected</span>
-    <button disabled={!strokes.length} onClick={() => { cancel(); setSelected(strokes.map((_, index) => index)); root.current?.focus({ preventScroll: true }); }}>Select all</button>
-    <button disabled={!selected.length} onClick={() => { cancel(); setSelected([]); root.current?.focus({ preventScroll: true }); }}>Clear selection</button>
-    <button disabled={!selected.length} onClick={() => {
+    <ToolButton label="Select all" icon="select" disabled={!strokes.length} onClick={() => { cancel(); setSelected(strokes.map((_, index) => index)); root.current?.focus({ preventScroll: true }); }} />
+    <ToolButton label="Clear selection" icon="close" disabled={!selected.length} onClick={() => { cancel(); setSelected([]); root.current?.focus({ preventScroll: true }); }} />
+    <ToolButton label="Duplicate selected" icon="copy" disabled={!selected.length} onClick={() => {
       if (drag.current) return;
       retainSelection.current = null;
       try {
@@ -82,9 +83,9 @@ export function StrokeSelection({ strokes, revision, move, remove, duplicate, no
         notify(error instanceof Error ? error.message : 'Unable to duplicate strokes.');
       }
       root.current?.focus({ preventScroll: true });
-    }}>Duplicate selected</button>
-    <button disabled={!selected.length} onClick={removeSelected}>Delete selected</button>
-    <button aria-pressed={additive} onClick={() => { cancel(); setAdditive(value => !value); }}>Multiple selection</button>
+    }} />
+    <ToolButton label="Delete selected" icon="trash" disabled={!selected.length} onClick={removeSelected} />
+    <ToolButton label="Multiple selection" icon="multi" aria-pressed={additive} onClick={() => { cancel(); setAdditive(value => !value); }} />
   </div>, actionsTarget)}<svg ref={root} className="stroke-selection" viewBox="0 0 1000 700" preserveAspectRatio="none"
     tabIndex={0} role="group" aria-label={`Stroke selection. ${selectionLabel(selected, strokes.length)} Control or Command A selects all. Shift click toggles strokes. Enter selects next, Shift Enter previous. Arrow keys move, Shift moves ten units. Delete removes selected strokes. Escape cancels.`}
     onBlur={cancel}

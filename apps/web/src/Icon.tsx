@@ -1,6 +1,13 @@
 import type { SVGProps } from 'react';
 
 const paths = {
+  line: 'M5 19 19 5M4 18l2 2M18 4l2 2',
+  rectangle: 'M4 5h16v14H4Z',
+  ellipse: 'M20 12a8 7 0 1 1-16 0 8 7 0 1 1 16 0Z',
+  constrain: 'M4 4h16v16H4ZM8 16l8-8M11 8h5v5',
+  select: 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5M9 9h6v6H9Z',
+  copy: 'M8 8h12v12H8ZM16 4H4v12',
+  multi: 'M3 3h12v12H3ZM9 19h10V9M16 22h6v-6',
   pen: 'm15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15v5Z',
   eraser: 'm15 3 6 6-11 11H6l-4-4L15 3ZM8 10l6 6M10 20h11',
   hand: 'M8 13V6a2 2 0 0 1 4 0v6-8a2 2 0 0 1 4 0v8-6a2 2 0 0 1 4 0v9c0 4-3 7-7 7h-1c-2 0-4-1-5-3l-4-5a2 2 0 0 1 3-2l2 1Z',

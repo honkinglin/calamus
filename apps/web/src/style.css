@@ -296,3 +296,30 @@ body:has(.stroke-lab:modal) { overflow: hidden; }
 .shape-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .shape-tools button { padding: 6px 12px; font-size: 12px; }
 .shape-tools button[aria-pressed="true"] { outline: 2px solid #477c6c; outline-offset: -2px; }
+
+/* Compact tool groups share the same targets and hints at every breakpoint. */
+.toolbar-row { flex-wrap: wrap; justify-content: center; gap: 8px; }
+.toolbar-row .shape-tools { margin: 0; gap: 4px; }
+.tool-hint { position: relative; display: inline-flex; flex: 0 0 auto; }
+.tool-dock .tool-icon, .selection-actions .tool-icon { width: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.tool-icon svg { width: 19px; height: 19px; }
+.tool-icon[aria-pressed="true"] { color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, var(--color-panel)); }
+.tool-tooltip { position: absolute; z-index: 50; left: 50%; bottom: calc(100% + 8px); transform: translate(-50%, 4px); display: flex; align-items: center; gap: 8px; width: max-content; max-width: 190px; padding: 7px 10px; border-radius: 7px; background: #253631; color: #fff; font-size: 11px; line-height: 1.4; box-shadow: 0 4px 14px #0002; opacity: 0; visibility: hidden; transition: opacity 120ms ease, transform 120ms ease; pointer-events: none; }
+.tool-dock .tool-tooltip kbd, .tool-tooltip kbd { position: static; font-size: 10px; font-weight: 400; opacity: .65; white-space: nowrap; }
+.tool-hint:focus-within:not([data-dismissed]) .tool-tooltip { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+@media (hover: hover) { .tool-hint:hover:not([data-dismissed]) .tool-tooltip { opacity: 1; visibility: visible; transform: translate(-50%, 0); } }
+.tool-dock > .tool-hint:first-child .tool-tooltip, .selection-actions > .tool-hint:nth-child(2) .tool-tooltip { left: 0; transform: translateY(0); }
+.tool-dock > .tool-hint:last-child .tool-tooltip, .selection-actions > .tool-hint:last-child .tool-tooltip { left: auto; right: 0; transform: translateY(0); }
+@media (max-width: 600px), (pointer: coarse) {
+  .tool-dock .tool-icon, .selection-actions .tool-icon { width: 44px; height: 44px; }
+  .tool-dock { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+  .tool-dock .dock-divider { margin-inline: 0; }
+  .toolbar-row { margin-bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .tool-tooltip { transition: none; } }
+
+.tool-tooltip { display: none; pointer-events: auto; }
+.tool-hint:focus-within:not([data-dismissed]) .tool-tooltip { display: flex; }
+@media (hover: hover) { .tool-hint:hover:not([data-dismissed]) .tool-tooltip { display: flex; } }
+.tool-hint[data-align="end"] .tool-tooltip { left: auto; right: 0; transform: translateY(0); }
+.tool-tooltip::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 8px; }

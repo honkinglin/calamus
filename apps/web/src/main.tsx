@@ -1,3 +1,4 @@
+import { ToolButton } from './ToolButton';
 import { ShapeDrawing } from './ShapeDrawing';
 import type { ShapeKind } from 'calamus';
 import { StrokeSelection } from './StrokeSelection';
@@ -460,25 +461,26 @@ function App() {
           </div>
           <div className="toolbar-row">
             <div className="tool-dock" role="group" aria-label="Drawing tools">
-              <button title="Pen (B)" aria-label="Pen" aria-keyshortcuts="B" disabled={viewGesture || replayState !== 'idle'} aria-pressed={!shapeTool && !selecting && !hand && tool === 'pen'} onClick={() => { setShapeTool(null); setSelecting(false); setHand(false); setTool('pen'); }}><Icon name="pen" /><kbd>B</kbd></button>
-              <button title="Eraser (E)" aria-label="Eraser" aria-keyshortcuts="E" disabled={viewGesture || replayState !== 'idle'} aria-pressed={!shapeTool && !selecting && !hand && tool === 'eraser'} onClick={() => { setShapeTool(null); setSelecting(false); setHand(false); setTool('eraser'); }}><Icon name="eraser" /><kbd>E</kbd></button>
-              <button disabled={viewGesture} aria-pressed={hand} aria-keyshortcuts="H" title="Pan view (H)" aria-label="Hand" onClick={() => { setShapeTool(null); setSelecting(false); setHand(value => !value); }}><Icon name="hand" /><kbd>H</kbd></button>
-              <button aria-label="Select and move stroke" title="Select and move stroke" aria-pressed={selecting} disabled={viewGesture || replayState !== 'idle'} onClick={() => { setShapeTool(null); setHand(false); setSelecting(value => !value); }}><Icon name="fit" /></button>
+              <ToolButton label="Pen" icon="pen" shortcut="B" aria-keyshortcuts="B" disabled={viewGesture || replayState !== 'idle'} aria-pressed={!shapeTool && !selecting && !hand && tool === 'pen'} onClick={() => { setShapeTool(null); setSelecting(false); setHand(false); setTool('pen'); }} />
+              <ToolButton label="Eraser" icon="eraser" shortcut="E" aria-keyshortcuts="E" disabled={viewGesture || replayState !== 'idle'} aria-pressed={!shapeTool && !selecting && !hand && tool === 'eraser'} onClick={() => { setShapeTool(null); setSelecting(false); setHand(false); setTool('eraser'); }} />
+              <ToolButton label="Hand" icon="hand" shortcut="H" disabled={viewGesture} aria-pressed={hand} aria-keyshortcuts="H" onClick={() => { setShapeTool(null); setSelecting(false); setHand(value => !value); }} />
+              <ToolButton label="Select and move stroke" icon="select" aria-pressed={selecting} disabled={viewGesture || replayState !== 'idle'} onClick={() => { setShapeTool(null); setHand(false); setSelecting(value => !value); }} />
               <span className="dock-divider" />
-              <button title="Undo" aria-label="Undo" disabled={!counts.undo} onClick={() => step(false)}><Icon name="undo" /></button>
-              <button title="Redo" aria-label="Redo" disabled={!counts.redo} onClick={() => step(true)}><Icon name="redo" /></button>
+              <ToolButton label="Undo" icon="undo" shortcut="⌘/Ctrl Z" disabled={!counts.undo} onClick={() => step(false)} />
+              <ToolButton label="Redo" icon="redo" shortcut="⌘/Ctrl Shift Z" disabled={!counts.redo} onClick={() => step(true)} />
               <span className="dock-divider" />
-              <button className="danger-button" title="Clear canvas" aria-label="Clear canvas" disabled={!counts.strokes} onClick={() => engine.current?.clear()}><Icon name="trash" /></button>
+              <ToolButton label="Clear canvas" icon="trash" className="danger-button" disabled={!counts.strokes} onClick={() => engine.current?.clear()} />
+            </div>
+            <div className="tool-dock shape-tools" role="group" aria-label="Shape tools">
+              {(['line', 'rectangle', 'ellipse'] as const).map(kind => <ToolButton key={kind} label={kind[0].toUpperCase() + kind.slice(1)} icon={kind}
+                disabled={viewGesture || replayState !== 'idle'} aria-pressed={shapeTool === kind}
+                onClick={() => { setSelecting(false); setHand(false); setShapeTool(current => current === kind ? null : kind); }} />)}
+              {shapeTool && <ToolButton label="Constrain shapes" icon="constrain" shortcut="Shift" aria-pressed={constrainShapes}
+                disabled={viewGesture || replayState !== 'idle'} onClick={() => setConstrainShapes(value => !value)} />}
             </div>
             {mobile && <button ref={settingsButton} className="settings-toggle" aria-label="Drawing settings" aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)}><Icon name="settings" /></button>}
           </div>
           {selecting && replayState === 'idle' && <p className="setting-note" role="status">Drag empty paper to enclose whole strokes. Shift click or enable Multiple selection to add strokes. Turn it off to drag the group. Focus the canvas and press Enter to select one. Arrows move 1 unit; Shift moves 10. Escape cancels.</p>}
-          <div className="shape-tools" role="group" aria-label="Shape tools">
-            {(['line', 'rectangle', 'ellipse'] as const).map(kind => <button key={kind} disabled={viewGesture || replayState !== 'idle'} aria-pressed={shapeTool === kind}
-              onClick={() => { setSelecting(false); setHand(false); setShapeTool(current => current === kind ? null : kind); }}>{kind[0].toUpperCase() + kind.slice(1)}</button>)}
-            {shapeTool && <button aria-pressed={constrainShapes} disabled={viewGesture || replayState !== 'idle'}
-              title="Draw squares, circles and lines at 45° angles" onClick={() => setConstrainShapes(value => !value)}>Constrain shapes</button>}
-          </div>
           {shapeTool && replayState === 'idle' && <p className="setting-note">Drag to draw a {shapeTool}. Hold Shift or enable Constrain shapes for a square, circle or 45° line. Escape cancels. Uses the current color and width.</p>}
           <p className="file-message" role="status">{fileMessage}</p>
           {exporting && <div ref={exportProgress} className="export-progress" role="group" aria-label="PNG export progress">

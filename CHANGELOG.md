@@ -12,6 +12,8 @@ No published releases yet. Package version 0.1.0 is a development version.
 
 ### Web
 
+- Group drawing and shape controls into compact icon toolbars; add consistent hover/focus tooltips, selection action icons and larger mobile targets.
+
 - Preview validated backup counts before restoring, cancel without writes, retry failures and clear the search after successful restoration.
 
 - Wait for IndexedDB transaction abort before reporting failed writes or closing the connection, retaining synchronous write errors through rollback.
