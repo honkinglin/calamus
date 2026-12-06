@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/react';
 import { ToolButton } from './ToolButton';
 import { ShapeDrawing } from './ShapeDrawing';
 import type { ShapeKind } from 'calamus';
@@ -732,6 +733,7 @@ function App() {
       </dialog>
       {labOpen && <StrokeLab onClose={() => setLabOpen(false)} />}
       <footer className="app-footer"><p className="save-status" role="status"><span className="status-dot" />{saveStatus}</p><span className="footer-note">A little space to create.</span></footer>
+      <Analytics />
     </>
   );
 }
